@@ -67,10 +67,10 @@ function SetupContent() {
   const [loading,       setLoading]      = useState(false);
   const [error,         setError]        = useState('');
   const [copied,        setCopied]       = useState(false);
-  const [result,        setResult]       = useState<{ tenantCode: string; tenantId: string; username: string; tempPassword: string } | null>(null);
+  const [result,        setResult]       = useState<{ tenantCode: string; tenantId: string; username: string; activationLink: string } | null>(null);
   const [pending,       setPending]      = useState<PendingState | null>(null);
   const [pollStatus,    setPollStatus]   = useState<'polling' | 'approved' | 'rejected'>('polling');
-  const [approvedCreds, setApprovedCreds] = useState<{ email: string; temp_password: string } | null>(null);
+  const [approvedCreds, setApprovedCreds] = useState<{ email: string; activation_link: string } | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isElectron = typeof window !== 'undefined' && !!(window as any).electronAPI?.isElectron;
@@ -88,7 +88,7 @@ function SetupContent() {
         if (d.status === 'approved') {
           clearInterval(pollRef.current!);
           setPollStatus('approved');
-          setApprovedCreds({ email: d.email, temp_password: d.temp_password });
+          setApprovedCreds({ email: d.email, activation_link: d.activation_link });
         } else if (d.status === 'rejected') {
           clearInterval(pollRef.current!);
           setPollStatus('rejected');
@@ -133,7 +133,7 @@ function SetupContent() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'خطأ في الإنشاء');
-      setResult({ tenantCode: data.code, tenantId: data.tenant?.id || '', username: data.admin.username, tempPassword: data.admin.temp_password });
+      setResult({ tenantCode: data.code, tenantId: data.tenant?.id || '', username: data.admin.username, activationLink: data.admin.activation_link });
       setStep(3);
     } catch (e: any) {
       setError(e.message === 'Failed to fetch' ? `تعذّر الوصول للخادم (${url})` : e.message);
@@ -335,6 +335,7 @@ function SetupContent() {
             <div className="text-center">
               <h2 className="text-base font-bold text-white">تمّ إنشاء المؤسسة</h2>
               <p className="text-xs text-slate-400 mt-1">احفظ الكود وبيانات الدخول قبل المتابعة</p>
+                          <p className="text-xs text-slate-400 mt-1">احفظ الكود وافتح رابط التفعيل لتحديد كلمة المرور</p>
             </div>
             {/* Tenant code */}
             <div className="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl p-4 space-y-2">
@@ -349,10 +350,10 @@ function SetupContent() {
             {/* Credentials */}
             <div className="bg-slate-900/60 border border-slate-700/50 rounded-xl p-4 space-y-2.5 text-sm">
               <p className="text-xs text-slate-400 font-medium">بيانات الدخول الأولية</p>
-              {[['اسم المستخدم', result.username, 'text-white'], ['كلمة السر المؤقتة', result.tempPassword, 'text-amber-300']].map(([lbl, val, cls]) => (
+              {([['اسم المستخدم', result.username, 'text-white'], ['رابط التفعيل', result.activationLink, 'text-emerald-300']] as const).map(([lbl, val, cls]) => (
                 <div key={lbl} className="flex justify-between items-center">
                   <span className="text-slate-400 text-xs">{lbl}</span>
-                  <code className={`font-mono text-xs ${cls}`}>{val}</code>
+                  <code className={`font-mono text-xs ${cls} truncate max-w-[220px]`} dir="ltr">{val}</code>
                 </div>
               ))}
             </div>
@@ -404,10 +405,10 @@ function SetupContent() {
             </div>
             <div className="bg-slate-900/60 border border-slate-700/50 rounded-xl p-4 space-y-2.5 text-sm">
               <p className="text-xs text-slate-400 font-medium">بيانات الدخول</p>
-              {[['البريد الإلكتروني', approvedCreds.email, 'text-white'], ['كلمة السر المؤقتة', approvedCreds.temp_password, 'text-amber-300']].map(([lbl, val, cls]) => (
+              {([['البريد الإلكتروني', approvedCreds.email, 'text-white'], ['رابط التفعيل', approvedCreds.activation_link, 'text-emerald-300']] as const).map(([lbl, val, cls]) => (
                 <div key={lbl} className="flex justify-between items-center">
                   <span className="text-slate-400 text-xs">{lbl}</span>
-                  <code className={`font-mono text-xs ${cls}`}>{val}</code>
+                  <code className={`font-mono text-xs ${cls} truncate max-w-[220px]`} dir="ltr">{val}</code>
                 </div>
               ))}
             </div>

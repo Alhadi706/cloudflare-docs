@@ -77,7 +77,7 @@ interface InvitedUser {
 
 interface InviteResult {
   username:      string;
-  temp_password: string;
+  activation_link: string;
   email:         string;
   role:          string;
   department_code: string;
@@ -124,7 +124,6 @@ export default function PermissionsPage() {
   const [showForm,    setShowForm]    = useState(false);
   const [form,        setForm]        = useState<FormState>(EMPTY_FORM);
   const [result,      setResult]      = useState<InviteResult | null>(null);
-  const [showPass,    setShowPass]    = useState(false);
   const [copied,      setCopied]      = useState(false);
   const [search,      setSearch]      = useState('');
   const [expanded,    setExpanded]    = useState<Record<string, boolean>>({});
@@ -202,7 +201,7 @@ export default function PermissionsPage() {
     if (!result) return;
     const text =
       `اسم المستخدم: ${result.username}\n` +
-      `كلمة المرور المؤقتة: ${result.temp_password}\n` +
+      `رابط التفعيل: ${result.activation_link}\n` +
       `الإدارة: ${result.department_code}\n` +
       `الدور: ${ROLE_LABELS[result.role] || result.role}`;
     navigator.clipboard.writeText(text).then(() => {
@@ -292,7 +291,7 @@ export default function PermissionsPage() {
             {result && (
               <div className="bg-slate-800 border border-emerald-500/40 rounded-xl p-4 space-y-2">
                 <p className="text-emerald-400 text-sm font-semibold">
-                  ✓ تم إنشاء الحساب — أرسل هذه البيانات للمستخدم
+                  ✓ تم إنشاء الدعوة — أرسل الرابط للمستخدم
                 </p>
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div className="bg-slate-900 rounded-lg p-3">
@@ -300,15 +299,8 @@ export default function PermissionsPage() {
                     <p className="text-white font-mono">{result.username}</p>
                   </div>
                   <div className="bg-slate-900 rounded-lg p-3">
-                    <p className="text-slate-400 text-xs mb-1">كلمة المرور المؤقتة</p>
-                    <div className="flex items-center gap-2">
-                      <p className="text-white font-mono">
-                        {showPass ? result.temp_password : '••••••••'}
-                      </p>
-                      <button onClick={() => setShowPass(!showPass)} className="text-slate-400 hover:text-white">
-                        {showPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      </button>
-                    </div>
+                    <p className="text-slate-400 text-xs mb-1">رابط التفعيل</p>
+                    <p className="text-emerald-300 font-mono truncate" dir="ltr">{result.activation_link}</p>
                   </div>
                 </div>
                 <button

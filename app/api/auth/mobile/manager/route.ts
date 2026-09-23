@@ -4,6 +4,8 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { authorize } from '@/lib/authorize';
+import { resolveOrganizationContext } from '@/lib/organization-context';
+import { getTenantById } from '@/lib/tenant-store';
 import {
   getTodayAttendance, getAttendanceRecords,
   getPendingCompletionReports, getPendingPartsRequests,
@@ -13,6 +15,17 @@ import fs from 'fs';
 import path from 'path';
 
 const MANAGER_ROLES = ['dept_manager', 'section_manager', 'admin', 'founder'];
+
+function requiredStatusForReviewer(role: string, departmentCode: string): string {
+  const r = String(role || '').toLowerCase();
+  const dept = String(departmentCode || '').toUpperCase();
+
+  if (r === 'section_manager') return 'pending_section_head_approval';
+  if (r === 'dept_manager') return 'pending_dept_manager_approval';
+  if (r === 'finance_manager' || r === 'finance_controller' || dept === 'FIN') return 'pending_finance_approval';
+  if (r === 'hr_manager' || r === 'admin_officer' || dept === 'HR') return 'pending_hr_approval';
+  return 'pending_dept_manager_approval';
+}
 
 function resolveEmpNo(req: NextRequest): string {
   const h = (req.headers.get('x-verified-employee-no') ?? '').trim().toUpperCase();
@@ -31,7 +44,33 @@ export async function GET(req: NextRequest) {
   const auth = authorize(req, 'workorder.view');
   if (auth instanceof NextResponse) return auth;
 
-  if (!MANAGER_ROLES.includes(auth.role) && auth.role !== 'supervisor') {
+  const tenant = getTenantById(auth.tenantId);
+  const context = resolveOrganizationContext({
+    verifiedTenantId: auth.tenantId,
+    verifiedTenantCode: auth.tenantCode ?? undefined,
+    verifiedRole: auth.role,
+    verifiedDepartmentCode: auth.departmentCode ?? undefined,
+    verifiedSectionId: req.headers.get('x-verified-section-id') ?? undefined,
+    activeModules: tenant?.enabled_departments ?? [],
+    assignmentSources: [{
+      kind: 'manager-assignment',
+      tenantId: auth.tenantId,
+      departmentCode: auth.departmentCode ?? undefined,
+      sectionId: req.headers.get('x-verified-section-id') || undefined,
+      role: auth.role,
+      verified: true,
+    }],
+    clientTenantId: req.headers.get('x-tenant-id') || undefined,
+    clientRole: req.nextUrl.searchParams.get('role') || undefined,
+    clientDepartmentCode: req.nextUrl.searchParams.get('department_code') || undefined,
+    clientSectionId: req.nextUrl.searchParams.get('section_id') || undefined,
+  });
+
+  if (!context.valid) {
+    return NextResponse.json({ detail: 'غير مصرح — سياق المؤسسة غير موثوق', code: 'forbidden' }, { status: 403 });
+  }
+
+  if (!MANAGER_ROLES.includes(auth.role) && !['supervisor', 'finance_manager', 'finance_controller', 'hr_manager', 'admin_officer'].includes(auth.role)) {
     return NextResponse.json({ detail: 'هذه اللوحة للمدراء ورؤساء الأقسام فقط' }, { status: 403 });
   }
 
@@ -51,7 +90,8 @@ export async function GET(req: NextRequest) {
 
   // Pending leave requests for department
   const allLeaves = readLeaves(auth.tenantId);
-  const pendingLeaves = allLeaves.filter((r: any) => r.status === 'pending');
+  const leaveRequiredStatus = requiredStatusForReviewer(auth.role, auth.departmentCode || '');
+  const pendingLeaves = allLeaves.filter((r: any) => r.status === leaveRequiredStatus);
 
   // Work orders summary from backend (best effort)
   let woStats = { open: 0, in_progress: 0, completed_today: 0, overdue: 0 };

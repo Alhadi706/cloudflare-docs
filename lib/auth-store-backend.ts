@@ -190,6 +190,19 @@ export async function authGetTenantByCode(code: string): Promise<TenantRecord | 
   return rowToTenant(res.rows[0]);
 }
 
+export async function authGetTenantById(id: string): Promise<TenantRecord | undefined> {
+  const normalized = id.trim();
+  if (!normalized) return undefined;
+  if (!usePgAuthStore()) {
+    return jsonListTenants().find((t) => t.id === normalized);
+  }
+  await ensurePgAuthReady();
+
+  const res = await pgPool.query('SELECT * FROM auth_tenants WHERE id = $1 LIMIT 1', [normalized]);
+  if (!res.rows.length) return undefined;
+  return rowToTenant(res.rows[0]);
+}
+
 export async function authCreateUser(
   data: Omit<SovereignUser, 'id' | 'created_at' | 'is_founder' | 'role'>
 ): Promise<SovereignUser> {
@@ -271,7 +284,7 @@ export async function authInviteUser(input: {
   invited_by: string;
   organization_name: string;
   job_title?: string;
-}): Promise<{ user: SovereignUser; username: string; temp_password: string }> {
+}): Promise<{ user: SovereignUser; username: string; activation_token: string; token_expires: number }> {
   if (!usePgAuthStore()) {
     const { inviteUser } = await import('@/lib/user-store');
     return inviteUser(input as any);
@@ -280,13 +293,14 @@ export async function authInviteUser(input: {
 
   const users = await authListUsers();
   const existingUsernames = users.map((u) => u.username).filter(Boolean) as string[];
-  const { generateUsername, generateTempPassword, hashPassword } = await import('@/lib/user-store');
+  const { generateUsername } = await import('@/lib/user-store');
+  const { generateActivationToken } = await import('@/lib/auth-tokens');
   const username = generateUsername(input.full_name, input.department_code, existingUsernames);
-  const temp_password = generateTempPassword();
-  const { hash, salt } = hashPassword(temp_password);
 
   const id = crypto.randomUUID();
   const createdAt = Date.now();
+  const token_expires = createdAt + 24 * 60 * 60 * 1000;
+  const activation_token = generateActivationToken(input.email.toLowerCase().trim(), id);
   const res = await pgPool.query(
     `INSERT INTO auth_users (
       id, full_name, email, tenant_id, tenant_code, phone_number, organization_name,
@@ -316,13 +330,13 @@ export async function authInviteUser(input: {
       input.section_id ?? null,
       input.invited_by,
       username,
-      hash,
-      salt,
+      null,
+      null,
       true,
-      '',
+      activation_token,
       '',
       0,
-      0,
+      token_expires,
       0,
       0,
       0,
@@ -332,7 +346,7 @@ export async function authInviteUser(input: {
 
   const user = rowToUser(res.rows[0]);
 
-  return { user, username, temp_password };
+  return { user, username, activation_token, token_expires };
 }
 
 export async function authEnsureTenantForOrganization(name: string, preferredCode?: string): Promise<TenantRecord> {
@@ -575,6 +589,29 @@ export async function authHasAnyPendingScope(tenantId: string, scopes: string[])
     [tenantId, normalized]
   );
   return res.rows.length > 0;
+}
+
+export async function authListActiveTenantDepartmentScopes(tenantId: string): Promise<string[]> {
+  const normalizedTenantId = tenantId.trim();
+  if (!normalizedTenantId) return [];
+
+  if (!usePgAuthStore()) {
+    const { listTenantDepartmentLinks } = await import('@/lib/tenant-store');
+    return listTenantDepartmentLinks(normalizedTenantId)
+      .filter((link) => link.trust_state === 'active')
+      .map((link) => link.app_scope);
+  }
+
+  await ensurePgAuthReady();
+  const res = await pgPool.query(
+    `SELECT app_scope
+       FROM auth_tenant_department_links
+      WHERE tenant_id = $1
+        AND trust_state = 'active'
+      ORDER BY app_scope`,
+    [normalizedTenantId]
+  );
+  return res.rows.map((row) => String(row.app_scope || '').trim()).filter(Boolean);
 }
 
 export async function authEnsureTenantDepartmentLink(input: {

@@ -4,6 +4,8 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { authorize } from '@/lib/authorize';
+import { resolveOrganizationContext } from '@/lib/organization-context';
+import { getTenantById } from '@/lib/tenant-store';
 import { getTodayAttendance, getAttendanceRecords } from '@/lib/mobile-field-store';
 
 const SUPERVISOR_ROLES = ['supervisor', 'dept_manager', 'section_manager', 'admin', 'founder'];
@@ -17,6 +19,32 @@ function resolveEmpNo(req: NextRequest): string {
 export async function GET(req: NextRequest) {
   const auth = authorize(req, 'workorder.view');
   if (auth instanceof NextResponse) return auth;
+
+  const tenant = getTenantById(auth.tenantId);
+  const context = resolveOrganizationContext({
+    verifiedTenantId: auth.tenantId,
+    verifiedTenantCode: auth.tenantCode ?? undefined,
+    verifiedRole: auth.role,
+    verifiedDepartmentCode: auth.departmentCode ?? undefined,
+    verifiedSectionId: req.headers.get('x-verified-section-id') ?? undefined,
+    activeModules: tenant?.enabled_departments ?? [],
+    assignmentSources: [{
+      kind: 'section-assignment',
+      tenantId: auth.tenantId,
+      departmentCode: auth.departmentCode ?? undefined,
+      sectionId: req.headers.get('x-verified-section-id') || undefined,
+      role: auth.role,
+      verified: true,
+    }],
+    clientTenantId: req.headers.get('x-tenant-id') || undefined,
+    clientRole: req.nextUrl.searchParams.get('role') || undefined,
+    clientDepartmentCode: req.nextUrl.searchParams.get('department_code') || undefined,
+    clientSectionId: req.nextUrl.searchParams.get('section_id') || undefined,
+  });
+
+  if (!context.valid) {
+    return NextResponse.json({ detail: 'غير مصرح — سياق المؤسسة غير موثوق', code: 'forbidden' }, { status: 403 });
+  }
 
   if (!SUPERVISOR_ROLES.includes(auth.role)) {
     return NextResponse.json({ detail: 'غير مصرح' }, { status: 403 });

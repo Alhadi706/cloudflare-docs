@@ -3,6 +3,18 @@
  */
 import crypto from 'crypto';
 
+export const AUTH_TOKEN_VERSION = 1;
+const AUTH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export interface AuthTokenClaims {
+  email: string;
+  role: string;
+  iat: number;
+  exp: number;
+  token_version: number;
+  [key: string]: unknown;
+}
+
 /**
  * Phase 0 security fix: no hardcoded fallback secret.
  * AUTH_SECRET must be configured explicitly — a guessable default would let
@@ -92,8 +104,16 @@ export function makeAuthToken(
   role:  string,
   extra: Record<string, unknown> = {}
 ): string {
+  const issuedAt = Date.now();
   const payload = Buffer.from(
-    JSON.stringify({ email, role, iat: Date.now(), ...extra })
+    JSON.stringify({
+      ...extra,
+      email,
+      role,
+      iat: issuedAt,
+      exp: issuedAt + AUTH_TOKEN_TTL_MS,
+      token_version: AUTH_TOKEN_VERSION,
+    })
   ).toString('base64url');
   const sig = crypto.createHmac('sha256', getSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
@@ -101,7 +121,7 @@ export function makeAuthToken(
 
 export function verifyAuthToken(
   token: string
-): { email: string; role: string; iat: number; [k: string]: unknown } | null {
+): AuthTokenClaims | null {
   try {
     const dot = token.lastIndexOf('.');
     if (dot < 0) return null;
@@ -109,7 +129,7 @@ export function verifyAuthToken(
     const sig         = token.slice(dot + 1);
     const expectedHex = crypto.createHmac('sha256', getSecret()).update(payload).digest('hex');
     if (!timingSafeStringEqual(b64urlToHex(sig), expectedHex)) return null;
-    return JSON.parse(decodeBase64url(payload));
+    return validateAuthClaims(JSON.parse(decodeBase64url(payload)));
   } catch {
     return null;
   }
@@ -129,7 +149,7 @@ export function verifyAuthToken(
  */
 export async function verifyAuthTokenEdge(
   token: string
-): Promise<{ email: string; role: string; iat: number; [k: string]: unknown } | null> {
+): Promise<AuthTokenClaims | null> {
   try {
     const dot = token.lastIndexOf('.');
     if (dot < 1) return null;
@@ -153,9 +173,25 @@ export async function verifyAuthTokenEdge(
     const expectedHex = Array.from(new Uint8Array(sigBuf), (b) => b.toString(16).padStart(2, '0')).join('');
 
     if (!timingSafeStringEqual(b64urlToHex(sig), expectedHex)) return null;
-    return JSON.parse(decodeBase64url(payload));
+    return validateAuthClaims(JSON.parse(decodeBase64url(payload)));
   } catch {
     return null;
   }
+}
+
+function validateAuthClaims(value: unknown): AuthTokenClaims | null {
+  if (!value || typeof value !== 'object') return null;
+  const claims = value as Partial<AuthTokenClaims>;
+  if (
+    typeof claims.email !== 'string' ||
+    typeof claims.role !== 'string' ||
+    typeof claims.iat !== 'number' ||
+    typeof claims.exp !== 'number' ||
+    claims.exp <= Date.now() ||
+    claims.token_version !== AUTH_TOKEN_VERSION
+  ) {
+    return null;
+  }
+  return claims as AuthTokenClaims;
 }
 

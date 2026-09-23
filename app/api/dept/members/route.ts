@@ -4,19 +4,15 @@
  * GET  /api/dept/members?id=X   — get a specific member (must be same dept)
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuthToken }           from '@/lib/auth-tokens';
-import {
-  findByDepartment, findById, inviteUser,
-  listUsers, type SovereignUser,
-} from '@/lib/user-store';
+import { type SovereignUser } from '@/lib/user-store';
+import { authFindByEmail, authInviteUser, authListUsers } from '@/lib/auth-store-backend';
+import { buildInvitationEmail, sendEmail } from '@/lib/email-service';
 import { canInviteRole, atLeast }    from '@/lib/rbac';
 import type { UserRole, DepartmentCode } from '@/lib/user-store';
+import { authorize } from '@/lib/authorize';
+import { filterUsersForTrustedScope } from '@/lib/identity-user-scope';
 
-function getCallerFromRequest(req: NextRequest): ReturnType<typeof verifyAuthToken> {
-  const auth = req.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  return verifyAuthToken(token);
-}
+export { filterUsersForTrustedScope, isUserVisibleInTrustedScope } from '@/lib/identity-user-scope';
 
 // ── Sanitise user record before returning to client ─────────────────────────
 function sanitise(u: SovereignUser) {
@@ -26,41 +22,33 @@ function sanitise(u: SovereignUser) {
 
 // ── GET /api/dept/members ───────────────────────────────────────────────────
 export async function GET(req: NextRequest) {
-  const caller = getCallerFromRequest(req);
-  if (!caller) return NextResponse.json({ detail: 'غير مصرح' }, { status: 401 });
+  const auth = authorize(req, 'user.directory.view');
+  if (auth instanceof NextResponse) return auth;
 
-  const role     = caller.role as UserRole;
-  const deptCode = caller.department_code as DepartmentCode | undefined;
+  const allUsers = await authListUsers();
+  const members = filterUsersForTrustedScope(allUsers, auth);
+  const id = req.nextUrl.searchParams.get('id');
 
-  // Admin/founder see all users; others see only their dept
-  let members: SovereignUser[];
-  if (atLeast(role, 'admin')) {
-    const id = req.nextUrl.searchParams.get('id');
-    if (id) {
-      const u = findById(id);
-      if (!u) return NextResponse.json({ detail: 'المستخدم غير موجود' }, { status: 404 });
-      return NextResponse.json({ user: sanitise(u) });
-    }
-    members = listUsers();
-  } else {
-    if (!deptCode) return NextResponse.json({ detail: 'لا توجد إدارة مرتبطة بحسابك' }, { status: 403 });
-    members = findByDepartment(deptCode);
+  if (id) {
+    const user = members.find((candidate) => candidate.id === id);
+    if (!user) return NextResponse.json({ detail: 'المستخدم غير موجود' }, { status: 404 });
+    return NextResponse.json({ user: sanitise(user) });
   }
 
   return NextResponse.json({
     members: members.map(sanitise),
     total:   members.length,
-    dept:    deptCode ?? 'all',
+    dept:    auth.departmentCode ?? 'all',
   });
 }
 
 // ── POST /api/dept/members ──────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  const caller = getCallerFromRequest(req);
-  if (!caller) return NextResponse.json({ detail: 'غير مصرح' }, { status: 401 });
+  const auth = authorize(req, 'user.invite');
+  if (auth instanceof NextResponse) return auth;
 
-  const callerRole = caller.role    as UserRole;
-  const callerDept = caller.department_code as DepartmentCode | undefined;
+  const callerRole = auth.role as UserRole;
+  const callerDept = auth.departmentCode as DepartmentCode | null;
 
   // Only dept_manager and above can invite
   if (!atLeast(callerRole, 'dept_manager')) {
@@ -104,28 +92,45 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'يجب تحديد الإدارة' }, { status: 400 });
   }
 
-  // Get the caller's organisation name from user store
-  const { findByEmail } = await import('@/lib/user-store');
-  const callerUser = findByEmail(caller.email);
-  const orgName    = callerUser?.organization_name ?? 'Unknown';
+  const existing = await authFindByEmail(email);
+  if (existing) {
+    return NextResponse.json({ detail: 'البريد الإلكتروني مسجّل مسبقاً' }, { status: 409 });
+  }
 
-  const result = inviteUser({
+  const callerUser = await authFindByEmail(auth.email);
+  const orgName    = callerUser?.tenant_id === auth.tenantId ? callerUser.organization_name : auth.tenantCode ?? 'Unknown';
+
+  const result = await authInviteUser({
     full_name,
     email: email.toLowerCase().trim(),
     role:            targetRole as UserRole,
     department_code: finalDept as DepartmentCode,
     section_id:      section_id,
-    invited_by:      caller.email,
+    tenant_id:       auth.tenantId,
+    tenant_code:     auth.tenantCode ?? undefined,
+    invited_by:      auth.email,
     organization_name: orgName,
     job_title,
   });
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://dev.d-me.ly';
+  const activationLink = `${baseUrl}/activate?token=${encodeURIComponent(result.activation_token)}`;
+  const invitationEmail = buildInvitationEmail({ full_name, activationLink });
+  const emailResult = await sendEmail({
+    to: result.user.email,
+    subject: invitationEmail.subject,
+    html: invitationEmail.html,
+    text: invitationEmail.text,
+  });
 
   return NextResponse.json({
-    username:      result.username,
-    temp_password: result.temp_password,
-    email:         result.user.email,
-    full_name:     result.user.full_name,
-    role:          result.user.role,
+    username:        result.username,
+    activation_link: activationLink,
+    token_expires:   result.token_expires,
+    email_sent:      emailResult.sent,
+    ...(emailResult.warning ? { smtp_warning: emailResult.warning } : {}),
+    email:           result.user.email,
+    full_name:       result.user.full_name,
+    role:            result.user.role,
     department_code: result.user.department_code,
   }, { status: 201 });
 }

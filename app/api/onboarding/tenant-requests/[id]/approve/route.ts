@@ -3,6 +3,7 @@ import { pgPool } from '@/lib/db-pg';
 import { verifyOwnerToken } from '@/lib/owner-auth';
 import { randomUUID } from 'crypto';
 import crypto from 'crypto';
+import { generateActivationToken } from '@/lib/auth-tokens';
 
 // ── هيكل الإدارات والأقسام الكامل ──────────────────────────────────────────
 const DEPT_STRUCTURE = [
@@ -84,39 +85,31 @@ const DEPT_STRUCTURE = [
   },
 ] as const;
 
-function genPassword(len = 14): string {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
-  return Array.from(crypto.randomBytes(len))
-    .map(b => chars[b % chars.length])
-    .join('');
-}
-
-function hashPw(password: string, salt: string): string {
-  return crypto.pbkdf2Sync(password, salt, 100_000, 64, 'sha256').toString('hex');
-}
-
-async function insertUser(params: {
+async function insertInvitedUser(params: {
   tenantId: string; tenantCode: string;
   fullName: string; email: string; username: string;
   role: string; deptCode: string; sectionId?: string;
-  tempPassword: string;
-}): Promise<void> {
-  const salt = crypto.randomBytes(32).toString('hex');
-  const hashed = hashPw(params.tempPassword, salt);
+}): Promise<{ activationToken: string; tokenExpires: number }> {
+  const userId = randomUUID();
+  const now = Date.now();
+  const tokenExpires = now + 24 * 60 * 60 * 1000;
+  const activationToken = generateActivationToken(params.email.toLowerCase().trim(), userId);
   await pgPool.query(
     `INSERT INTO auth_users
       (id, full_name, email, tenant_id, tenant_code, role, status,
-       username, hashed_password, password_salt, department_code,
-       section_id, must_change_password, is_first_admin, created_at)
-     VALUES ($1,$2,$3,$4,$5,$6,'verified',$7,$8,$9,$10,$11,true,false,$12)
+       username, department_code, section_id, must_change_password,
+       activation_token, token_expires, is_first_admin, created_at)
+     VALUES ($1,$2,$3,$4,$5,$6,'invited',$7,$8,$9,true,$10,$11,true,$12)
      ON CONFLICT (email) DO NOTHING`,
     [
-      randomUUID(), params.fullName, params.email,
+      userId, params.fullName, params.email.toLowerCase().trim(),
       params.tenantId, params.tenantCode,
-      params.role, params.username, hashed, salt,
-      params.deptCode, params.sectionId ?? null, Date.now(),
+      params.role, params.username,
+      params.deptCode, params.sectionId ?? null,
+      activationToken, tokenExpires, now,
     ]
   );
+  return { activationToken, tokenExpires };
 }
 
 export async function POST(
@@ -147,98 +140,55 @@ export async function POST(
     const activCode  = crypto.randomBytes(8).toString('hex').toUpperCase();
     const tcLower    = tenantCode.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+    const rawRequested = Array.isArray(request.requested_departments)
+      ? request.requested_departments
+      : [];
+
+    const requestedModules = [...new Set(
+      rawRequested
+        .map((value: unknown) => typeof value === 'string' ? value.trim().toUpperCase() : '')
+        .filter(Boolean)
+        .filter((value: string) => ['ADMIN','HR','FIN','PROC','MAINT','PROJ','ASSET','GIS','IT','OPS','CORR','FLEET','LEGAL','ENG'].includes(value))
+    )];
+
+    if (!requestedModules.length) {
+      return NextResponse.json({ detail: 'لا توجد وحدات معتمدة للمنشأة' }, { status: 400 });
+    }
+
+    const approvedModules = requestedModules;
+    const allowedStructure = DEPT_STRUCTURE.filter((dept) => approvedModules.includes(dept.dept_code));
+
+    if (!allowedStructure.length) {
+      return NextResponse.json({ detail: 'مجموعة الوحدات المعتمدة غير صالحة' }, { status: 400 });
+    }
+
     // 3. إنشاء المؤسسة
     await pgPool.query(
       `INSERT INTO auth_tenants
         (id, code, name, status, created_at, approved_at, approved_by, first_admin_email, enabled_departments)
        VALUES ($1,$2,$3,'active',$4,$4,$5,$6,$7)`,
       [tenantId, tenantCode, request.organization_name,
-       Date.now(), claims.email, request.contact_email, JSON.stringify([])]
+       Date.now(), claims.email, request.contact_email, JSON.stringify(approvedModules)]
     );
 
-    // 4. إنشاء المسؤول الأول (admin)
-    const adminPw = genPassword();
-    await insertUser({
+    // 4. دعوة المسؤول الأول (admin) ليحدد كلمة مروره بنفسه
+    const firstAdmin = await insertInvitedUser({
       tenantId, tenantCode,
       fullName: request.contact_full_name,
       email: request.contact_email,
       username: `admin.${tcLower}`,
       role: 'admin',
       deptCode: 'HR',
-      tempPassword: adminPw,
     });
-
-    // 5. إنشاء مدراء الإدارات وأقسامهم
-    const bundles = [];
-
-    for (const dept of DEPT_STRUCTURE) {
-      const deptPw = genPassword();
-      const deptUsername = `mgr.${dept.dept_code.toLowerCase()}.${tcLower}`;
-      const deptEmail = `mgr.${dept.scope}.${tcLower}@tenant.local`;
-
-      await insertUser({
-        tenantId, tenantCode,
-        fullName: `مدير ${dept.name_ar}`,
-        email: deptEmail,
-        username: deptUsername,
-        role: 'dept_manager',
-        deptCode: dept.dept_code,
-        tempPassword: deptPw,
-      });
-
-      const sections = [];
-      for (const sec of dept.sections) {
-        const secPw = genPassword();
-        const secShort = sec.id.replace('-SEC-', '').replace('-', '').toLowerCase();
-        const secUsername = `sec.${secShort}.${tcLower}`;
-        const secEmail = `${secShort}.${tcLower}@tenant.local`;
-
-        await insertUser({
-          tenantId, tenantCode,
-          fullName: `رئيس ${sec.name_ar}`,
-          email: secEmail,
-          username: secUsername,
-          role: 'section_manager',
-          deptCode: dept.dept_code,
-          sectionId: sec.id,
-          tempPassword: secPw,
-        });
-
-        sections.push({
-          full_name: `رئيس ${sec.name_ar}`,
-          role: 'section_manager' as const,
-          department_code: dept.dept_code,
-          section_id: sec.id,
-          section_name: sec.name_ar,
-          email: secEmail,
-          username: secUsername,
-          temp_password: secPw,
-        });
-      }
-
-      bundles.push({
-        scope: dept.scope,
-        department_code: dept.dept_code,
-        department_name: dept.name_ar,
-        app_download_key: dept.scope,
-        manager: {
-          full_name: `مدير ${dept.name_ar}`,
-          role: 'dept_manager' as const,
-          department_code: dept.dept_code,
-          email: deptEmail,
-          username: deptUsername,
-          temp_password: deptPw,
-        },
-        sections,
-      });
-    }
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://dev.d-me.ly';
+    const firstAdminActivationLink = `${baseUrl}/activate?token=${encodeURIComponent(firstAdmin.activationToken)}`;
 
     // 6. تحديث الطلب
     await pgPool.query(
       `UPDATE auth_tenant_requests
-       SET status='approved', reviewed_at=$1, reviewed_by=$2, tenant_id=$3, activation_code=$4
+       SET status='approved', reviewed_at=$1, reviewed_by=$2, tenant_id=$3, activation_code=$4, requested_departments=$6
        WHERE id=$5`,
-      [Date.now(), claims.email, tenantId, activCode, requestId]
+      [Date.now(), claims.email, tenantId, activCode, requestId, JSON.stringify(approvedModules)]
     );
 
     return NextResponse.json({
@@ -246,14 +196,15 @@ export async function POST(
       first_admin: {
         email: request.contact_email,
         username: `admin.${tcLower}`,
-        temp_password: adminPw,
+        activation_link: firstAdminActivationLink,
+        token_expires: firstAdmin.tokenExpires,
       },
       provisioning_package: {
         generated_at: Date.now(),
         generated_by: claims.email,
         tenant_code: tenantCode,
         organization_name: request.organization_name,
-        bundles,
+        bundles: [],
       },
     });
   } catch (err) {

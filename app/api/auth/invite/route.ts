@@ -2,48 +2,30 @@
  * POST /api/auth/invite
  * ──────────────────────────────────────────────────────────────────────────────
  * يتيح للمؤسس (founder) أو الأدمن (admin) دعوة مديري الإدارات والأقسام.
- * يُنشئ حساباً بـ username + كلمة مرور مؤقتة.
+ * يُنشئ حساباً بـ username + رابط تفعيل محدود الصلاحية.
  *
  * الصلاحيات:
  *   founder → يستطيع دعوة: dept_manager, admin
  *   dept_manager → يستطيع دعوة: section_manager, supervisor, employee
  *   section_manager → يستطيع دعوة: supervisor, employee
  *
- * الناتج: { username, temp_password, email, role, department_code }
+ * الناتج: { username, activation_link, email, role, department_code }
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAuthToken }           from '@/lib/auth-tokens';
+import { authFindByEmail, authInviteUser, authListUsers } from '@/lib/auth-store-backend';
+import { buildInvitationEmail, sendEmail } from '@/lib/email-service';
+import { authorize } from '@/lib/authorize';
+import { canInviteRole, atLeast } from '@/lib/rbac';
+import { filterUsersForTrustedScope } from '@/lib/identity-user-scope';
 import {
-  findByEmail, inviteUser, listUsers,
   type UserRole, type DepartmentCode,
 } from '@/lib/user-store';
 
-// ── Role permission matrix ─────────────────────────────────────────────────
-
-const ALLOWED_INVITE: Record<string, UserRole[]> = {
-  founder:         ['admin', 'dept_manager', 'section_manager', 'supervisor', 'employee'],
-  admin:           ['dept_manager', 'section_manager', 'supervisor', 'employee'],
-  dept_manager:    ['section_manager', 'supervisor', 'employee'],
-  section_manager: ['supervisor', 'employee'],
-};
-
 export async function POST(req: NextRequest) {
-  // ── Auth check ──────────────────────────────────────────────────────────
-  const auth  = req.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : auth.trim();
-  if (!token) {
-    return NextResponse.json({ detail: 'غير مصرح' }, { status: 401 });
-  }
+  const auth = authorize(req, 'user.invite');
+  if (auth instanceof NextResponse) return auth;
 
-  const decoded = verifyAuthToken(token);
-  if (!decoded) {
-    return NextResponse.json({ detail: 'الجلسة منتهية' }, { status: 401 });
-  }
-
-  const inviterRole = decoded.role as string;
-  if (!ALLOWED_INVITE[inviterRole]) {
-    return NextResponse.json({ detail: 'لا تملك صلاحية دعوة مستخدمين' }, { status: 403 });
-  }
+  const inviterRole = auth.role as UserRole;
 
   // ── Body validation ─────────────────────────────────────────────────────
   let body: {
@@ -71,66 +53,71 @@ export async function POST(req: NextRequest) {
   }
 
   // ── Check inviter can invite this role ──────────────────────────────────
-  const allowed = ALLOWED_INVITE[inviterRole] ?? [];
-  if (!allowed.includes(role)) {
+  if (!canInviteRole(inviterRole, role)) {
     return NextResponse.json(
       { detail: `دورك (${inviterRole}) لا يستطيع دعوة (${role})` },
       { status: 403 }
     );
   }
 
+  if (!atLeast(inviterRole, 'admin') && department_code !== auth.departmentCode) {
+    return NextResponse.json({ detail: 'لا يمكنك دعوة مستخدم خارج إدارتك' }, { status: 403 });
+  }
+
   // ── Check email not already registered ──────────────────────────────────
-  if (findByEmail(email)) {
+  if (await authFindByEmail(email)) {
     return NextResponse.json({ detail: 'البريد الإلكتروني مسجّل مسبقاً' }, { status: 409 });
   }
 
   // ── Get org name from inviter's user record ─────────────────────────────
-  const inviterUser = findByEmail(decoded.email as string);
-  const orgName     = inviterUser?.organization_name ?? (decoded.organization_name as string) ?? 'المنظمة';
+  const inviterUser = await authFindByEmail(auth.email);
+  const orgName     = inviterUser?.tenant_id === auth.tenantId ? inviterUser.organization_name : auth.tenantCode ?? 'المنظمة';
 
   // ── Create invited user ─────────────────────────────────────────────────
-  const result = inviteUser({
+  const result = await authInviteUser({
     full_name,
     email,
     role,
     department_code,
     section_id,
-    invited_by:       decoded.email as string,
+    tenant_id: auth.tenantId,
+    tenant_code: auth.tenantCode ?? undefined,
+    invited_by:       auth.email,
     organization_name: orgName,
     job_title,
+  });
+  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://dev.d-me.ly';
+  const activationLink = `${baseUrl}/activate?token=${encodeURIComponent(result.activation_token)}`;
+  const invitationEmail = buildInvitationEmail({ full_name, activationLink });
+  const emailResult = await sendEmail({
+    to: result.user.email,
+    subject: invitationEmail.subject,
+    html: invitationEmail.html,
+    text: invitationEmail.text,
   });
 
   return NextResponse.json({
     success:         true,
     username:        result.username,
-    temp_password:   result.temp_password,
+    activation_link: activationLink,
+    token_expires:   result.token_expires,
+    email_sent:      emailResult.sent,
+    ...(emailResult.warning ? { smtp_warning: emailResult.warning } : {}),
     email:           result.user.email,
     role:            result.user.role,
     department_code: result.user.department_code,
-    message:         `تم إنشاء حساب لـ ${full_name}. أرسل له اسم المستخدم وكلمة المرور المؤقتة.`,
+    message:         `تم إنشاء دعوة لـ ${full_name}. أرسل رابط التفعيل ليحدد المستخدم كلمة مروره.`,
   });
 }
 
 // ── GET /api/auth/invite — list invited users ───────────────────────────────
 
 export async function GET(req: NextRequest) {
-  const auth  = req.headers.get('authorization') ?? '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : auth.trim();
+  const auth = authorize(req, 'user.directory.view');
+  if (auth instanceof NextResponse) return auth;
 
-  const decoded = verifyAuthToken(token);
-  if (!decoded) return NextResponse.json({ detail: 'غير مصرح' }, { status: 401 });
-
-  const allowedRoles = ['founder', 'admin', 'dept_manager', 'section_manager'];
-  if (!allowedRoles.includes(decoded.role as string)) {
-    return NextResponse.json({ detail: 'غير مصرح' }, { status: 403 });
-  }
-
-  const all = listUsers();
-
-  // Filter based on inviter role
-  const filtered = decoded.role === 'founder' || decoded.role === 'admin'
-    ? all
-    : all.filter(u => u.invited_by === (decoded.email as string) || u.department_code === (decoded.department_code as string));
+  const all = await authListUsers();
+  const filtered = filterUsersForTrustedScope(all, auth);
 
   return NextResponse.json({
     users: filtered.map(u => ({

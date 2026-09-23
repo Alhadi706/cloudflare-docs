@@ -61,7 +61,7 @@ interface InviteForm {
 
 interface InviteResponse {
   username: string;
-  temp_password: string;
+  activation_link: string;
   email: string;
   role: string;
   department_code: string;
@@ -375,10 +375,10 @@ function SectionAccessPanel() {
 
       {result && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-900/10 p-4">
-          <p className="text-xs text-emerald-300 mb-2">بيانات الدخول المؤقتة</p>
+          <p className="text-xs text-emerald-300 mb-2">رابط تفعيل الحساب</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm">
             <div className="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2">اسم المستخدم: <span className="font-mono text-white">{result.username}</span></div>
-            <div className="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2">الرقم السري المؤقت: <span className="font-mono text-white">{result.temp_password}</span></div>
+            <div className="rounded-lg border border-slate-700 bg-slate-900/70 px-3 py-2">رابط التفعيل: <span className="font-mono text-white break-all" dir="ltr">{result.activation_link}</span></div>
           </div>
         </div>
       )}

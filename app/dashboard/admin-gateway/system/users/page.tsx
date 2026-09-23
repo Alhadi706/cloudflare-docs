@@ -5,6 +5,7 @@ import {
   Users, UserPlus, Copy, Check, Eye, EyeOff,
   Shield, RefreshCw, X, ChevronDown,
 } from 'lucide-react';
+import { PLATFORM_DEPARTMENT_CATALOG } from '@/lib/organization-catalog';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -25,7 +26,7 @@ interface OrgUser {
 
 interface InviteResult {
   username: string;
-  temp_password: string;
+  activation_link: string;
   email: string;
   role: string;
   department_code: string;
@@ -52,15 +53,10 @@ const ROLE_COLORS: Record<string, string> = {
 };
 
 const DEPT_OPTIONS = [
-  { code: 'MAINT', label: 'الصيانة' },
-  { code: 'CORR',  label: 'التآكل' },
-  { code: 'ADMIN', label: 'الشؤون الإدارية' },
-  { code: 'HR',    label: 'الموارد البشرية' },
-  { code: 'FIN',   label: 'المالية' },
-  { code: 'MAT',   label: 'المواد والمشتريات' },
-  { code: 'SRV',   label: 'الخدمات الذكية' },
-  { code: 'GIS',   label: 'الاستشعار عن بعد' },
-  { code: 'IT',    label: 'تقنية المعلومات' },
+  ...PLATFORM_DEPARTMENT_CATALOG
+    .slice()
+    .sort((a, b) => a.display_order - b.display_order)
+    .map((department) => ({ code: department.code, label: department.name_ar })),
 ];
 
 const INVITABLE_ROLES = [
@@ -113,7 +109,6 @@ function InviteModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<InviteResult | null>(null);
-  const [showPass, setShowPass] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,7 +163,7 @@ function InviteModal({
               تم إنشاء الحساب بنجاح
             </div>
             <p className="text-slate-400 text-sm">
-              أرسل بيانات الدخول التالية للمستخدم عبر قناة آمنة:
+              أرسل رابط التفعيل للمستخدم ليحدد كلمة مروره بنفسه:
             </p>
             <div className="bg-slate-800 rounded-lg p-4 space-y-3 text-sm font-mono">
               <div className="flex items-center justify-between">
@@ -179,24 +174,16 @@ function InviteModal({
                 </div>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">كلمة المرور المؤقتة</span>
+                <span className="text-slate-400">رابط التفعيل</span>
                 <div className="flex items-center gap-2">
-                  <span className="text-amber-300">
-                    {showPass ? result.temp_password : '••••••••'}
-                  </span>
-                  <button
-                    onClick={() => setShowPass(s => !s)}
-                    className="text-slate-400 hover:text-white"
-                  >
-                    {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
-                  </button>
-                  <CopyButton value={result.temp_password} label="نسخ" />
+                  <span className="max-w-[180px] truncate text-emerald-300" dir="ltr">{result.activation_link}</span>
+                  <CopyButton value={result.activation_link} label="نسخ" />
                 </div>
               </div>
             </div>
             <div className="flex gap-2 pt-2">
               <CopyButton
-                value={`اسم المستخدم: ${result.username}\nكلمة المرور: ${result.temp_password}`}
+                value={`اسم المستخدم: ${result.username}\nرابط التفعيل: ${result.activation_link}`}
                 label="نسخ الكل"
               />
               <button

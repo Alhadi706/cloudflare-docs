@@ -31,7 +31,7 @@ const EARLY_ASSET_RECOVERY_SCRIPT = `
 (() => {
   const KEY = 'dsf-asset-recovery';
   const CLEANUP_KEY = 'dsf-asset-recovery-cleanup-done';
-  const MAX = 2;
+  const MAX = 5;
   const WINDOW_MS = 20000;
 
   const hasRecoveryParam = () => {
@@ -133,7 +133,33 @@ const EARLY_ASSET_RECOVERY_SCRIPT = `
     }
   };
 
+  const isChunkLikeError = (reason) => {
+    if (!reason) return false;
+    const message = typeof reason === 'string'
+      ? reason
+      : (reason && typeof reason === 'object' && 'message' in reason)
+        ? String(reason.message || '')
+        : '';
+
+    const lower = message.toLowerCase();
+    const chunkSignal =
+      lower.includes('chunkloaderror') ||
+      lower.includes('loading chunk') ||
+      lower.includes('failed to fetch dynamically imported module');
+    const nextSignal =
+      lower.includes('/_next/static/') ||
+      lower.includes('app/layout') ||
+      lower.includes(' timeout');
+
+    return chunkSignal && nextSignal;
+  };
+
   window.addEventListener('error', (event) => {
+    if (isChunkLikeError(event.error || event.message)) {
+      recover();
+      return;
+    }
+
     const target = event.target;
     if (!(target instanceof HTMLLinkElement || target instanceof HTMLScriptElement)) return;
 
@@ -141,6 +167,10 @@ const EARLY_ASSET_RECOVERY_SCRIPT = `
     if (!source || !source.includes('/_next/static/')) return;
     recover();
   }, true);
+
+  window.addEventListener('unhandledrejection', (event) => {
+    if (isChunkLikeError(event.reason)) recover();
+  });
 
   // If page renders without valid Next CSS chunks (unstyled HTML), trigger recovery.
   window.addEventListener('load', () => {
@@ -154,7 +184,17 @@ const EARLY_ASSET_RECOVERY_SCRIPT = `
 
         const hasLoadedSheet = nextLinks.some((l) => !!l.sheet);
 
-        if (!nextLinks.length || !hasLoadedSheet) recover();
+        // Probe Tailwind runtime quickly: utility class "hidden" must resolve to display:none.
+        const probe = document.createElement('div');
+        probe.className = 'hidden';
+        probe.style.position = 'absolute';
+        probe.style.pointerEvents = 'none';
+        probe.style.visibility = 'hidden';
+        document.body.appendChild(probe);
+        const hiddenWorks = window.getComputedStyle(probe).display === 'none';
+        document.body.removeChild(probe);
+
+        if (!nextLinks.length || !hasLoadedSheet || !hiddenWorks) recover();
       } catch {
         // no-op
       }

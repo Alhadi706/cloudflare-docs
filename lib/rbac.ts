@@ -14,6 +14,7 @@
 
 import type { UserRole, DepartmentCode } from './user-store';
 import { getDefaultRouteForScope, normalizeAppScope } from './appScope';
+import { isItAdmin } from './identity-roles';
 
 // ── Role hierarchy (higher number = broader access) ──────────────────────────
 export const ROLE_LEVEL: Record<UserRole, number> = {
@@ -164,6 +165,15 @@ export function canAccessRoute(
   deptCode: DepartmentCode | undefined | null,
   pathname: string
 ): boolean {
+  if (isItAdmin(role, deptCode)) {
+    return pathname.startsWith('/dashboard/admin-gateway/system')
+      || pathname.startsWith('/dashboard/system-explorer')
+      || pathname.startsWith('/dashboard/my-workspace')
+      || pathname.startsWith('/dashboard/my-portal')
+      || pathname === '/dashboard'
+      || pathname === '/';
+  }
+
   const rule = ROUTE_RULES.find(r => pathname.startsWith(r.prefix));
   if (!rule) return true; // no rule = open
 
@@ -216,6 +226,10 @@ export function getHomeRoute(
     return getDefaultRouteForScope(scope);
   }
 
+  if (isItAdmin(role, deptCode)) {
+    return '/dashboard/admin-gateway/system';
+  }
+
   if (role === 'founder' || role === 'admin') {
     return '/dashboard/gm-office';
   }
@@ -231,7 +245,7 @@ export function getHomeRoute(
     const route = DEPT_DASHBOARD[deptCode as string];
     if (route) return route;
   }
-  return '/dashboard';
+  return role === 'employee' || role === 'member' ? '/dashboard/my-portal' : '/dashboard';
 }
 
 // ── Map layer scope ──────────────────────────────────────────────────────────

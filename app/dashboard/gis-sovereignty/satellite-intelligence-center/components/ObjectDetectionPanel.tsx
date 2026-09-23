@@ -55,6 +55,7 @@ const CLASS_CFG: Record<string, { labelAr: string; color: string; Icon: React.El
 };
 
 const ALL_CLASSES = Object.keys(CLASS_CFG);
+const S2_DEFAULT_CLASSES = ['bare_ground', 'water_pools', 'hotspots'];
 
 // ── Mini detection map (SVG) ──────────────────────────────────────────────────
 
@@ -114,7 +115,7 @@ function DetectionMap({ detections, bbox }: { detections: Detection[]; bbox: [nu
 // ── Main Component ────────────────────────────────────────────────────────────
 
 export default function ObjectDetectionPanel({ polygon }: Props) {
-  const [classes, setClasses] = useState<string[]>(ALL_CLASSES);
+  const [classes, setClasses] = useState<string[]>(S2_DEFAULT_CLASSES);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<DetectionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -222,6 +223,10 @@ export default function ObjectDetectionPanel({ polygon }: Props) {
         </div>
         <p className="text-[10px] text-slate-500">
           تحليل الصور الفضائية Sentinel-2 باستخدام Computer Vision
+        </p>
+        <p className="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
+          هذه القائمة هي فلاتر الكشف: في Sentinel-2 الأفضل عادةً رصد الأرض المكشوفة/المياه/البؤر الحرارية.
+          كشف المركبات والمباني يحتاج صورًا أدق (Esri/Planet/Maxar).
         </p>
       </div>
 

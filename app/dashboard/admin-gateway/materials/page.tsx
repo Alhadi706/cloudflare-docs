@@ -17,7 +17,6 @@ import {
   Building2,
   ShieldCheck,
 } from 'lucide-react';
-import InternalMailTab from '@/components/InternalMailTab';
 
 type SectionHeadCard = {
   title: string;
@@ -208,7 +207,6 @@ export default function MaterialsCenterPage() {
             ))}
           </div>
         </section>
-
       </div>
     </div>
   );

@@ -18,17 +18,18 @@ type SessionData = {
   [key: string]: unknown;
 };
 
-const AUTH_COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 days in seconds
-
-function setCookie(name: string, value: string, maxAge: number = AUTH_COOKIE_MAX_AGE): void {
-  if (typeof document === 'undefined') return;
-  const exp = new Date(Date.now() + maxAge * 1000).toUTCString();
-  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; expires=${exp}; SameSite=Lax`;
-}
-
 function deleteCookie(name: string): void {
   if (typeof document === 'undefined') return;
   document.cookie = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax`;
+}
+
+function setOrRemoveLocalStorage(key: string, value: unknown): void {
+  if (typeof localStorage === 'undefined') return;
+  if (typeof value === 'string' && value) {
+    localStorage.setItem(key, value);
+  } else {
+    localStorage.removeItem(key);
+  }
 }
 
 /**
@@ -41,27 +42,44 @@ export async function syncClientAuthState(data: SessionData): Promise<boolean> {
     const token = data.token as string | undefined;
     if (!token) return false;
 
-    // Store in cookies (for middleware/SSR)
-    setCookie('auth_session', token);
-    if (data.role)            setCookie('user_role', data.role as string);
-    if (data.department_code) setCookie('user_dept', data.department_code as string);
-    if (data.app_scope)       setCookie('app_scope', data.app_scope as string);
-    if (data.tenant_code)     setCookie('tenant_code', data.tenant_code as string);
-    if (data.section_id)      setCookie('section_id', data.section_id as string);
-    // Store tenant_id cookie so middleware buildCookieVerifiedHeaders can read it
-    if (data.tenant_id)       setCookie('tenant_id', data.tenant_id as string);
+    const sessionRes = await fetch('/api/auth/session', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ app_scope: data.app_scope ?? null }),
+    });
 
-    // Also store in localStorage (for client-side reads)
+    if (!sessionRes.ok) return false;
+    const session = await sessionRes.json().catch(() => null) as SessionData | null;
+    if (!session?.token) return false;
+
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('auth_token', token);
-      if (data.email)           localStorage.setItem('user_email', data.email as string);
-      if (data.role)            localStorage.setItem('user_role', data.role as string);
-      if (data.department_code) localStorage.setItem('dept_code', data.department_code as string);
-      if (data.tenant_code)     localStorage.setItem('tenant_code', data.tenant_code as string);
-      if (data.section_id)      localStorage.setItem('section_id', data.section_id as string);
-      // Store tenant_id so buildHeaders() can send it for dept-admin and other API calls
-      if (data.tenant_id)       localStorage.setItem('tenant_id', data.tenant_id as string);
-      if (data.tenant_id)       localStorage.setItem('active_tenant_id', data.tenant_id as string);
+      const previousTenantId = localStorage.getItem('tenant_id') || localStorage.getItem('active_tenant_id');
+      const nextTenantId = typeof session.tenant_id === 'string' ? session.tenant_id : '';
+
+      if (previousTenantId && nextTenantId && previousTenantId !== nextTenantId) {
+        localStorage.removeItem('erp-context');
+        localStorage.removeItem('operational-context');
+        localStorage.removeItem('workspace-user');
+      }
+
+      localStorage.setItem('auth_token', session.token as string);
+      setOrRemoveLocalStorage('user_email', session.email);
+      setOrRemoveLocalStorage('user_role', session.role);
+      setOrRemoveLocalStorage('user_name', session.full_name);
+      setOrRemoveLocalStorage('org_name', session.organization_name);
+      setOrRemoveLocalStorage('dept_code', session.department_code);
+      setOrRemoveLocalStorage('tenant_id', session.tenant_id);
+      setOrRemoveLocalStorage('active_tenant_id', session.tenant_id);
+      setOrRemoveLocalStorage('tenant_code', session.tenant_code);
+      setOrRemoveLocalStorage('active_tenant_code', session.tenant_code);
+      setOrRemoveLocalStorage('section_id', session.section_id);
+      setOrRemoveLocalStorage('section_code', session.section_code);
+      setOrRemoveLocalStorage('token_version', String(session.token_version ?? ''));
+      setOrRemoveLocalStorage('auth_exp', String(session.exp ?? ''));
     }
 
     return true;
@@ -76,25 +94,7 @@ export async function syncClientAuthState(data: SessionData): Promise<boolean> {
  * Returns true on success, false on failure.
  */
 export async function applyServerSession(token: string, appScope?: string | null): Promise<boolean> {
-  try {
-    if (!token) return false;
-
-    setCookie('auth_session', token);
-    if (appScope) {
-      setCookie('app_scope', appScope);
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('launch_app', appScope);
-      }
-    }
-
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('auth_token', token);
-    }
-
-    return true;
-  } catch {
-    return false;
-  }
+  return syncClientAuthState({ token, app_scope: appScope ?? null });
 }
 
 /**
@@ -102,12 +102,15 @@ export async function applyServerSession(token: string, appScope?: string | null
  * Removes all auth cookies and localStorage entries.
  */
 export async function clearServerSession(): Promise<void> {
+  await fetch('/api/auth/session', { method: 'DELETE', credentials: 'same-origin' }).catch(() => null);
+
   // Delete cookies
   deleteCookie('auth_session');
   deleteCookie('user_role');
   deleteCookie('user_dept');
   deleteCookie('app_scope');
   deleteCookie('tenant_code');
+  deleteCookie('tenant_id');
   deleteCookie('section_id');
 
   // Clear localStorage

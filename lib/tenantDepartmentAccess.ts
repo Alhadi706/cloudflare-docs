@@ -53,29 +53,27 @@ function hasAnyAlias(enabled: Set<string>, gate: ModuleGate): boolean {
 }
 
 /**
- * Legacy-safe behavior:
- * - Unknown tenant record: allow (to avoid breaking pre-onboarding data)
- * - Empty enabled_departments: allow (tenant not migrated to module subscriptions yet)
+ * Fail-closed behavior:
+ * - Unknown tenant record: deny
+ * - Empty enabled_departments: deny
+ * - Unknown module alias: deny
+ * - No explicit activation: deny
  */
 export function isTenantAllowedForModule(tenantId: string, gate: ModuleGate): boolean {
   const tenant = getTenantById(tenantId);
-  if (!tenant) return true;
+  if (!tenant) return false;
 
   const values = Array.isArray(tenant.enabled_departments)
     ? tenant.enabled_departments.map(normalizeValue).filter(Boolean)
     : [];
 
-  if (values.length === 0) return true;
+  if (values.length === 0) return false;
 
   const enabled = new Set(values);
 
-  // Explicit code support.
-  if (gate === 'GIS' && enabled.has('gis')) return true;
-  if (gate === 'CORROSION' && (enabled.has('corr') || enabled.has('corrosion'))) return true;
-  if (gate === 'MAINTENANCE' && (enabled.has('maint') || enabled.has('maintenance'))) return true;
+  if (gate === 'GIS' && (enabled.has('gis') || hasAnyAlias(enabled, 'GIS'))) return true;
+  if (gate === 'CORROSION' && (enabled.has('corr') || enabled.has('corrosion') || enabled.has('maint') || enabled.has('maintenance') || hasAnyAlias(enabled, 'CORROSION'))) return true;
+  if (gate === 'MAINTENANCE' && (enabled.has('maint') || enabled.has('maintenance') || hasAnyAlias(enabled, 'MAINTENANCE'))) return true;
 
-  // Corrosion is typically part of maintenance bundles.
-  if (gate === 'CORROSION' && (enabled.has('maint') || enabled.has('maintenance'))) return true;
-
-  return hasAnyAlias(enabled, gate);
+  return false;
 }

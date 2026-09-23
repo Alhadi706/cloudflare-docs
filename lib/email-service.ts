@@ -198,6 +198,35 @@ export function buildVerificationEmail(opts: VerificationEmailOpts): { subject: 
   };
 }
 
+export interface InvitationEmailOpts {
+  full_name: string;
+  activationLink: string;
+}
+
+export function buildInvitationEmail(opts: InvitationEmailOpts): { subject: string; html: string; text: string } {
+  return {
+    subject: 'دعوة لتفعيل حسابك في منصة السيادة الرقمية',
+    html: baseWrapper(`
+      <h2 style="color:white;margin:0 0 8px;font-size:22px">مرحباً ${opts.full_name}،</h2>
+      <p style="color:#94a3b8;margin:0 0 28px;font-size:14px;line-height:1.7">
+        تمت دعوتك لاستخدام منصة السيادة الرقمية. افتح الرابط التالي وحدد كلمة مرورك لإكمال تفعيل الحساب.
+      </p>
+      <div style="text-align:center;margin-bottom:20px">
+        <a href="${opts.activationLink}" style="display:inline-block;background:linear-gradient(135deg,#2563eb,#06b6d4);color:white;text-decoration:none;padding:14px 36px;border-radius:10px;font-weight:600;font-size:14px">
+          تفعيل الحساب
+        </a>
+      </div>
+      <p style="color:#475569;font-size:10px;text-align:center;word-break:break-all;margin-bottom:24px">${opts.activationLink}</p>
+      <div style="background:#1a0a00;border:1px solid #7c2d12;border-radius:8px;padding:12px 16px">
+        <p style="color:#fb923c;font-size:12px;margin:0">
+          إذا لم تكن تتوقع هذه الدعوة، تجاهل هذا البريد ولا تشارك الرابط مع أي شخص.
+        </p>
+      </div>
+    `),
+    text: `مرحباً ${opts.full_name}،\n\nتمت دعوتك لاستخدام منصة السيادة الرقمية. فعّل حسابك وحدد كلمة مرورك من الرابط التالي:\n${opts.activationLink}`,
+  };
+}
+
 export interface LoginEmailOpts { otp: string; email: string; }
 
 export function buildLoginEmail(opts: LoginEmailOpts): { subject: string; html: string; text: string } {

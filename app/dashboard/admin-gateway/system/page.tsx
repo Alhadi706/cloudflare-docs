@@ -849,7 +849,7 @@ const ROLE_OPTIONS_LIST = [
 function InviteManagerPanel({ onRefresh }: { onRefresh: () => void }) {
   const [open,        setOpen]        = React.useState(false);
   const [loading,     setLoading]     = React.useState(false);
-  const [result,      setResult]      = React.useState<{ username: string; temp_password: string; full_name: string } | null>(null);
+  const [result,      setResult]      = React.useState<{ username: string; activation_link: string; full_name: string } | null>(null);
   const [inviteError, setInviteError] = React.useState('');
   const [form, setForm] = React.useState({
     full_name:       '',
@@ -874,7 +874,7 @@ function InviteManagerPanel({ onRefresh }: { onRefresh: () => void }) {
       });
       const data = await res.json();
       if (!res.ok) { setInviteError(data.detail ?? 'فشل إنشاء الحساب'); return; }
-      setResult({ username: data.username, temp_password: data.temp_password, full_name: form.full_name });
+      setResult({ username: data.username, activation_link: data.activation_link, full_name: form.full_name });
       setForm({ full_name: '', email: '', role: 'dept_manager', department_code: 'HR', job_title: '' });
       onRefresh();
     } catch {
@@ -896,7 +896,7 @@ function InviteManagerPanel({ onRefresh }: { onRefresh: () => void }) {
 
       {open && (
         <div className="mt-4 p-5 rounded-xl bg-slate-800 border border-slate-700 max-w-lg">
-          <h3 className="text-sm font-bold text-white mb-4">إنشاء حساب جديد + بيانات دخول</h3>
+          <h3 className="text-sm font-bold text-white mb-4">إنشاء دعوة مستخدم جديدة</h3>
 
           {inviteError && (
             <div className="mb-3 p-2.5 rounded-lg bg-red-900/30 border border-red-700/40 text-xs text-red-300">{inviteError}</div>
@@ -907,9 +907,9 @@ function InviteManagerPanel({ onRefresh }: { onRefresh: () => void }) {
               <p className="text-xs font-bold text-emerald-300 mb-2">✓ تم إنشاء حساب {result.full_name}</p>
               <div className="space-y-1 font-mono text-xs text-white">
                 <div><span className="text-slate-400">اسم المستخدم: </span><span className="text-cyan-300 select-all">{result.username}</span></div>
-                <div><span className="text-slate-400">كلمة المرور المؤقتة: </span><span className="text-amber-300 select-all">{result.temp_password}</span></div>
+                <div><span className="text-slate-400">رابط التفعيل: </span><span className="text-emerald-300 select-all break-all" dir="ltr">{result.activation_link}</span></div>
               </div>
-              <p className="mt-2 text-[10px] text-slate-400">أرسل هذه البيانات للمستخدم — سيُطلب منه تغيير كلمة المرور عند أول دخول.</p>
+              <p className="mt-2 text-[10px] text-slate-400">أرسل الرابط للمستخدم ليحدد كلمة مروره بنفسه.</p>
             </div>
           )}
 

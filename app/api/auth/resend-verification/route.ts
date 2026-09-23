@@ -4,7 +4,7 @@
  * Enforces cooldown and max-resend limits.
  */
 import { NextRequest, NextResponse }                      from 'next/server';
-import { findByEmail, updateUser }                        from '@/lib/user-store';
+import { authFindByEmail, authUpdateUser }                from '@/lib/auth-store-backend';
 import { generateOTP, generateActivationToken }           from '@/lib/auth-tokens';
 import { sendEmail, buildVerificationEmail }              from '@/lib/email-service';
 
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   if (!email)
     return NextResponse.json({ detail: 'البريد الإلكتروني مطلوب' }, { status: 400 });
 
-  const user = findByEmail(email);
+  const user = await authFindByEmail(email);
   if (!user)
     return NextResponse.json({ detail: 'البريد الإلكتروني غير مسجل' }, { status: 404 });
   if (user.status === 'verified')
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   const otp   = generateOTP();
   const token = generateActivationToken(user.email, user.id);
 
-  updateUser(user.email, {
+  await authUpdateUser(user.email, {
     activation_otp:   otp,
     activation_token: token,
     otp_expires:      now + OTP_TTL,

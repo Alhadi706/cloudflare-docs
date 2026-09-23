@@ -40,24 +40,6 @@ function tenantHeaders(request: Request): Record<string, string> {
   return headers;
 }
 
-function sanitizeTenantQuery(search: string): string {
-  const params = new URLSearchParams(search);
-  params.delete('tenant_id');
-  return params.toString() ? `?${params.toString()}` : '';
-}
-
-function sanitizeJsonBody(body: string): string {
-  if (!body.trim()) return body;
-  try {
-    const parsed = JSON.parse(body);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      delete parsed.tenant_id;
-      return JSON.stringify(parsed);
-    }
-  } catch { /* preserve non-JSON body for backend validation */ }
-  return body;
-}
-
 function buildBackendApiUrl(baseUrl: string, path: string, search: string): string {
   const cleanBase = baseUrl.replace(/\/$/, '');
   return `${cleanBase}/api${path}${search}`;
@@ -90,7 +72,7 @@ async function fetchWithBackendFallback(path: string, search: string, init: Requ
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname.replace('/api', '');
-  const search = sanitizeTenantQuery(url.search);
+  const search = url.search;
 
   if (!resolveVerifiedTenantId(request)) {
     return new Response(JSON.stringify({ error: 'unauthorized: no verified tenant context' }), {
@@ -139,7 +121,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const url = new URL(request.url);
   const path = url.pathname.replace('/api', '');
-  const search = sanitizeTenantQuery(url.search);
+  const search = url.search;
 
   if (!resolveVerifiedTenantId(request)) {
     return new Response(JSON.stringify({ error: 'unauthorized: no verified tenant context' }), {
@@ -196,7 +178,7 @@ export async function POST(request: Request) {
     }
 
     // Standard JSON POST
-    const body = sanitizeJsonBody(await request.text());
+    const body = await request.text();
     const response = await fetchWithBackendFallback(path, search, {
       method: 'POST',
       headers: {
@@ -231,7 +213,7 @@ export async function POST(request: Request) {
 async function forwardWithBody(method: string, request: Request) {
   const url = new URL(request.url);
   const path = url.pathname.replace('/api', '');
-  const search = sanitizeTenantQuery(url.search);
+  const search = url.search;
 
   if (!resolveVerifiedTenantId(request)) {
     return new Response(JSON.stringify({ error: 'unauthorized: no verified tenant context' }), {
@@ -243,7 +225,7 @@ async function forwardWithBody(method: string, request: Request) {
   const scopedTenantHeaders = tenantHeaders(request);
 
   try {
-    const body = sanitizeJsonBody(await request.text());
+    const body = await request.text();
     const response = await fetchWithBackendFallback(path, search, {
       method,
       headers: {

@@ -222,18 +222,26 @@ export default function DashboardHome() {
   const { departments } = useActivatedDepartments();
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [appScope, setAppScope] = useState<string>('all');
+  const [isHydrated, setIsHydrated] = useState(false);
 
+  // Mark as hydrated on client-side only
   useEffect(() => {
-    setAppScope(normalizeAppScope(localStorage.getItem('launch_app') || process.env.NEXT_PUBLIC_APP_SCOPE || ''));
+    setIsHydrated(true);
   }, []);
 
+  // Read from localStorage ONLY after hydration
   useEffect(() => {
-    if (appScope === 'all') return;
+    if (!isHydrated) return;
+    setAppScope(normalizeAppScope(localStorage.getItem('launch_app') || process.env.NEXT_PUBLIC_APP_SCOPE || ''));
+  }, [isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated || appScope === 'all') return;
     const target = getDefaultRouteForScope(appScope);
     if (target && target !== '/dashboard') {
       router.replace(target);
     }
-  }, [appScope, router]);
+  }, [appScope, isHydrated, router]);
 
   const logout = async () => {
     localStorage.clear();

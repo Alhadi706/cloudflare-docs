@@ -4,14 +4,12 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowDownToLine,
   Building2,
   CheckCircle2,
   Fingerprint,
   Layers3,
   ShieldCheck,
   Sparkles,
-  Smartphone,
   Workflow,
 } from 'lucide-react';
 import LoginPanel from '@/components/auth/LoginPanel';
@@ -190,20 +188,6 @@ export default function EntryPage() {
 
             <div className="flex items-center gap-2 md:gap-3 w-full md:w-auto">
               <a
-                href="/entry/download"
-                className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-950 bg-gradient-to-r from-emerald-300 to-cyan-300 hover:from-emerald-200 hover:to-cyan-200 transition-all"
-              >
-                <ArrowDownToLine className="w-4 h-4" />
-                تحميل تطبيق الهاتف
-              </a>
-              <a
-                href="/entry/install"
-                className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 transition-all"
-              >
-                <Building2 className="w-4 h-4" />
-                تحميل تطبيقات الإدارات
-              </a>
-              <a
                 href="#platform-login"
                 className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white border border-sky-400/35 bg-sky-500/10 hover:bg-sky-500/20 transition-all"
               >
@@ -272,20 +256,13 @@ export default function EntryPage() {
                 })}
               </div>
 
-              <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 p-4 md:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <div className="rounded-2xl border border-emerald-300/20 bg-emerald-400/5 p-4 md:p-5">
                 <div>
                   <div className="text-base md:text-lg font-bold text-emerald-200">تطبيق ميداني جاهز للفِرق</div>
                   <p className="text-sm text-slate-300 mt-1">
                     إدارة البلاغات، تنفيذ المهام، ومتابعة الأصول مباشرة من الهاتف حتى بدون تعقيد.
                   </p>
                 </div>
-                <a
-                  href="/entry/download"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 text-sm font-bold hover:from-emerald-300 hover:to-cyan-300 transition-all"
-                >
-                  <Smartphone className="w-4 h-4" />
-                  تنزيل التطبيق الآن
-                </a>
               </div>
             </section>
 

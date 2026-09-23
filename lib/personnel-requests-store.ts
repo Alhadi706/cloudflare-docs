@@ -1,7 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { deductAnnualLeaveDays } from '@/lib/leave-balance-store';
-import { appendMobileNotification } from '@/lib/mobile-notifications-store';
 
 export type PersonnelRequestStatus =
   | 'pending_section_head_review'
@@ -55,6 +53,13 @@ export interface PersonnelAuditRecord {
 
 const DATA_DIR = path.join(process.cwd(), '.data', 'personnel-workflow');
 
+interface LeaveBalanceRecord {
+  employee_no: string;
+  annual_leave_balance: number;
+  sick_leave_balance: number;
+  updated_at: string;
+}
+
 function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
 }
@@ -65,6 +70,10 @@ function requestsFile(tenantId: string): string {
 
 function auditFile(tenantId: string): string {
   return path.join(DATA_DIR, `audit_${tenantId}.json`);
+}
+
+function leaveBalancesFile(tenantId: string): string {
+  return path.join(DATA_DIR, `leave_balances_${tenantId}.json`);
 }
 
 function safeReadJson<T>(filePath: string, fallback: T): T {
@@ -185,17 +194,6 @@ export function createPersonnelRequest(
     created_at: now,
   });
 
-  if (record.requester_employee_no) {
-    appendMobileNotification(tenantId, {
-      employee_no: record.requester_employee_no,
-      title: 'تم استلام طلبك',
-      body: `طلبك (${record.title}) دخل مرحلة رئيس القسم.`,
-      url: '/dashboard/admin-gateway/hr/personnel/requests',
-      urgency: 'normal',
-      type: 'workflow',
-    });
-  }
-
   return record;
 }
 
@@ -210,6 +208,35 @@ function isLeaveRequest(record: PersonnelRequestRecord): boolean {
     lowerTitle.includes('اجاز') ||
     lowerTitle.includes('إجاز')
   );
+}
+
+function deductLeaveBalance(tenantId: string, employeeNo: string, days: number) {
+  if (!employeeNo || days <= 0) return;
+  const all = readArray<LeaveBalanceRecord>(leaveBalancesFile(tenantId));
+  const idx = all.findIndex((r) => r.employee_no === employeeNo);
+  const current = idx >= 0
+    ? all[idx]
+    : {
+        employee_no: employeeNo,
+        annual_leave_balance: 30,
+        sick_leave_balance: 15,
+        updated_at: nowIso(),
+      };
+
+  if (current.annual_leave_balance < days) {
+    throw new Error('leave_balance_insufficient');
+  }
+
+  const next: LeaveBalanceRecord = {
+    ...current,
+    annual_leave_balance: current.annual_leave_balance - days,
+    updated_at: nowIso(),
+  };
+
+  if (idx >= 0) all[idx] = next;
+  else all.push(next);
+
+  safeWriteJson(leaveBalancesFile(tenantId), all);
 }
 
 export function updatePersonnelRequest(
@@ -311,7 +338,7 @@ export function transitionPersonnelRequest(
   };
 
   if (action === 'approve_hr' && isLeaveRequest(next) && next.leave_days > 0) {
-    deductAnnualLeaveDays(tenantId, next.employee_no, next.leave_days);
+    deductLeaveBalance(tenantId, next.employee_no, next.leave_days);
   }
 
   all[idx] = next;
@@ -329,30 +356,6 @@ export function transitionPersonnelRequest(
     to_status: next.status,
     created_at: nowIso(),
   });
-
-  if (next.requester_employee_no) {
-    const actionLabel: Record<PersonnelRequestAction, string> = {
-      submit: 'تم استلام الطلب',
-      approve_section_head: 'اعتمد رئيس القسم طلبك',
-      approve_department_manager: 'اعتمد مدير الإدارة طلبك',
-      approve_hr: 'اعتمدت شؤون الموظفين طلبك',
-      archive: 'تمت أرشفة طلبك',
-      reject: 'تم رفض طلبك',
-      reopen: 'تمت إعادة فتح طلبك',
-    };
-    const body = action === 'approve_hr' && isLeaveRequest(next) && next.leave_days > 0
-      ? `${actionLabel[action]} وتم خصم ${next.leave_days} يوم من رصيد الإجازة السنوية.`
-      : `${actionLabel[action]} (${next.title}).`;
-
-    appendMobileNotification(tenantId, {
-      employee_no: next.requester_employee_no,
-      title: 'تحديث على طلبك الإداري',
-      body,
-      url: '/dashboard/admin-gateway/hr/personnel/requests',
-      urgency: action === 'reject' ? 'high' : 'normal',
-      type: 'workflow',
-    });
-  }
 
   return next;
 }

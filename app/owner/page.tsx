@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Copy, Check, RefreshCw, LogOut, Shield, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
+import { Copy, Check, RefreshCw, LogOut, Shield, CheckCircle2, XCircle, Trash2, Building2, Users } from 'lucide-react';
 
 interface TenantRequest {
   id: string;
@@ -20,7 +20,7 @@ interface TenantRequest {
 
 interface ApproveResult {
   tenant?: { code?: string; name?: string; activation_code?: string };
-  first_admin?: { email?: string; username?: string; temp_password?: string };
+  first_admin?: { email?: string; username?: string; activation_link?: string; token_expires?: number };
   provisioning_package?: TenantProvisioningPackage;
 }
 
@@ -32,7 +32,7 @@ interface ProvisionedCredential {
   section_name?: string;
   email: string;
   username: string;
-  temp_password: string;
+  activation_link?: string;
 }
 
 interface ProvisionedDepartmentBundle {
@@ -40,7 +40,7 @@ interface ProvisionedDepartmentBundle {
   department_code: string;
   department_name: string;
   app_download_key: string;
-  manager: ProvisionedCredential;
+  manager?: ProvisionedCredential;
   sections: ProvisionedCredential[];
 }
 
@@ -66,6 +66,17 @@ interface PlatformAssistant {
 interface OwnerIdentity {
   email: string;
   role: string;
+}
+
+interface PlatformTenant {
+  id: string;
+  code: string;
+  name: string;
+  status: 'active' | 'suspended';
+  created_at: number;
+  first_admin_email: string;
+  enabled_departments: string[];
+  user_count: number;
 }
 
 const TOKEN_KEY = 'platform_owner_token';
@@ -110,7 +121,7 @@ function ProvisionCredentialCard({
       {tenantCode ? <CredRow label="رمز المؤسسة (Tenant)" value={tenantCode} /> : null}
       <CredRow label="الاسم" value={cred.full_name} />
       <CredRow label="اسم المستخدم" value={cred.username} />
-      <CredRow label="كلمة المرور" value={cred.temp_password} />
+      {cred.activation_link ? <CredRow label="رابط التفعيل" value={cred.activation_link} /> : null}
       <CredRow label="البريد" value={cred.email} />
       {cred.section_id && <CredRow label="رمز القسم (Section)" value={cred.section_id} />}
     </div>
@@ -127,7 +138,7 @@ function ProvisionBundleCard({ bundle, tenantCode }: { bundle: ProvisionedDepart
         <div className="rounded-lg border border-slate-700/60 bg-slate-950/60 px-3 py-2 text-xs text-slate-300">
           تطبيق الإدارة: <span className="font-mono text-cyan-300" dir="ltr">{bundle.app_download_key}</span>
         </div>
-        <ProvisionCredentialCard title="حساب مدير الإدارة" cred={bundle.manager} tenantCode={tenantCode} />
+        {bundle.manager ? <ProvisionCredentialCard title="حساب مدير الإدارة" cred={bundle.manager} tenantCode={tenantCode} /> : null}
         {bundle.sections.map((sectionCred) => (
           <ProvisionCredentialCard
             key={`${bundle.scope}-${sectionCred.section_id || sectionCred.username}`}
@@ -142,8 +153,9 @@ function ProvisionBundleCard({ bundle, tenantCode }: { bundle: ProvisionedDepart
 }
 
 export default function OwnerApprovalsPage() {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState('alhadiasd@gmail.com');
   const [password, setPassword] = useState('');
+  const [codeSent, setCodeSent] = useState(false);
   const [token, setToken] = useState('');
   const [ownerIdentity, setOwnerIdentity] = useState<OwnerIdentity | null>(null);
   const [loading, setLoading] = useState(false);
@@ -158,6 +170,8 @@ export default function OwnerApprovalsPage() {
   const [forgotMessage, setForgotMessage] = useState('');
 
   const [requests, setRequests] = useState<TenantRequest[]>([]);
+  const [tenants, setTenants] = useState<PlatformTenant[]>([]);
+  const [tenantActionId, setTenantActionId] = useState('');
   const [assistants, setAssistants] = useState<PlatformAssistant[]>([]);
   const [assistantName, setAssistantName] = useState('');
   const [assistantEmail, setAssistantEmail] = useState('');
@@ -169,7 +183,7 @@ export default function OwnerApprovalsPage() {
   const [actionLoadingId, setActionLoadingId] = useState('');
   const [lastApprove, setLastApprove] = useState<ApproveResult | null>(null);
   const [approvedName, setApprovedName] = useState('');
-  const [activeTab, setActiveTab] = useState<'pending' | 'all' | 'assistants'>('pending');
+  const [activeTab, setActiveTab] = useState<'overview' | 'pending' | 'all' | 'tenants' | 'assistants'>('overview');
 
   useEffect(() => {
     const savedToken = localStorage.getItem(TOKEN_KEY) || '';
@@ -187,6 +201,8 @@ export default function OwnerApprovalsPage() {
     () => (activeTab === 'all' ? requests : pendingRequests),
     [activeTab, pendingRequests, requests]
   );
+
+  const approvedRequests = useMemo(() => requests.filter(item => item.status === 'approved').length, [requests]);
 
   const loadRequests = async (accessToken: string) => {
     setListLoading(true);
@@ -233,30 +249,63 @@ export default function OwnerApprovalsPage() {
     }
   };
 
+  const loadTenants = async (accessToken: string) => {
+    try {
+      const res = await fetch('/api/owner/tenants', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      const data = await res.json();
+      if (res.ok) setTenants(Array.isArray(data.tenants) ? data.tenants : []);
+    } catch {
+      setTenants([]);
+    }
+  };
+
   useEffect(() => {
     if (!token) return;
     void loadOwnerIdentity(token);
     void loadRequests(token);
     void loadAssistants(token);
+    void loadTenants(token);
   }, [token]);
 
-  const loginOwner = async () => {
+  const sendOwnerCode = async () => {
     if (!email.trim()) return setError('أدخل إيميل المالك');
-    if (!password.trim()) return setError('أدخل كلمة المرور');
     setLoading(true); setError('');
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      const res = await fetch('/api/auth/admin-login', {
+      const res = await fetch('/api/auth/owner/send-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: normalizedEmail, password }),
+        body: JSON.stringify({ email: normalizedEmail }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.detail || 'فشل دخول المالك'); return; }
+      if (!res.ok) { setError(data.detail || 'تعذر إرسال الرمز'); return; }
+      setCodeSent(true);
+      setPassword('');
+    } catch {
+      setError('تعذر الاتصال بالخادم');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loginOwner = async () => {
+    if (!password.trim()) return setError('أدخل الرمز المرسل إلى بريدك');
+    setLoading(true); setError('');
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const res = await fetch('/api/auth/owner/verify-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail, code: password.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.detail || 'رمز الدخول غير صحيح'); return; }
       localStorage.setItem(TOKEN_KEY, data.token);
       localStorage.setItem(OWNER_EMAIL_KEY, normalizedEmail);
       setToken(data.token);
-      setOwnerIdentity({ email: normalizedEmail, role: 'super_admin' });
+      setOwnerIdentity(data.owner);
     } catch {
       setError('تعذر الاتصال بالخادم');
     } finally {
@@ -270,9 +319,31 @@ export default function OwnerApprovalsPage() {
     setToken('');
     setOwnerIdentity(null);
     setRequests([]);
+    setTenants([]);
     setAssistants([]);
     setLastApprove(null);
     setApprovedName('');
+  };
+
+  const toggleTenantStatus = async (tenant: PlatformTenant) => {
+    const nextStatus = tenant.status === 'active' ? 'suspended' : 'active';
+    const action = nextStatus === 'suspended' ? 'إيقاف' : 'تفعيل';
+    if (!confirm(`هل تريد ${action} مؤسسة ${tenant.name}؟`)) return;
+    setTenantActionId(tenant.id); setError('');
+    try {
+      const res = await fetch(`/api/owner/tenants/${tenant.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setError(data.detail || 'تعذر تحديث المؤسسة'); return; }
+      setTenants(current => current.map(item => item.id === tenant.id ? { ...item, status: nextStatus } : item));
+    } catch {
+      setError('تعذر الاتصال بالخادم');
+    } finally {
+      setTenantActionId('');
+    }
   };
 
   const sendForgotCode = async () => {
@@ -513,14 +584,21 @@ export default function OwnerApprovalsPage() {
           <div className="rounded-2xl border border-slate-700 bg-slate-900/70 p-6 space-y-3">
             <h2 className="text-base font-semibold text-slate-200">دخول المالك</h2>
             <input type="email" value={email} onChange={e => setEmail(e.target.value)}
-              placeholder="الإيميل" dir="ltr"
-              className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-3 text-sm focus:outline-none focus:border-violet-500 transition-colors" />
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && loginOwner()}
-              placeholder="كلمة المرور" dir="ltr"
+              placeholder="إيميل المالك" dir="ltr" disabled={codeSent}
               className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-3 text-sm focus:outline-none focus:border-violet-500 transition-colors" />
 
-            {forgotStep === 0 && (
+            {codeSent && (
+              <>
+                <p className="text-sm text-emerald-300">تم إرسال رمز من 6 أرقام إلى بريدك.</p>
+                <input type="text" inputMode="numeric" maxLength={6} value={password}
+                  onChange={e => setPassword(e.target.value.replace(/\D/g, ''))}
+                  onKeyDown={e => e.key === 'Enter' && loginOwner()}
+                  placeholder="أدخل رمز الدخول" dir="ltr" autoFocus
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800/70 px-4 py-3 text-center text-xl tracking-[0.3em] focus:outline-none focus:border-cyan-500 transition-colors" />
+              </>
+            )}
+
+            {false && forgotStep === 0 && (
               <button
                 type="button"
                 onClick={() => { setForgotStep(1); setForgotEmail(email); setForgotError(''); setForgotMessage(''); }}
@@ -622,9 +700,40 @@ export default function OwnerApprovalsPage() {
             )}
 
             {error && <p className="text-sm text-red-400">{error}</p>}
-            <button onClick={loginOwner} disabled={loading}
+            <button onClick={codeSent ? loginOwner : sendOwnerCode} disabled={loading}
               className="w-full rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 py-3 font-semibold transition-colors">
-              {loading ? 'جارٍ الدخول...' : 'دخول'}
+              {loading ? 'جارٍ التنفيذ...' : codeSent ? 'دخول لوحة المالك' : 'إرسال رمز الدخول'}
+            </button>
+            {codeSent && (
+              <button onClick={sendOwnerCode} disabled={loading}
+                className="w-full text-xs text-slate-400 hover:text-white">
+                إعادة إرسال الرمز
+              </button>
+            )}
+          </div>
+        )}
+
+        {token && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <button onClick={() => setActiveTab('tenants')} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-right hover:border-cyan-500/40 transition-colors">
+              <Building2 className="h-4 w-4 text-cyan-300" />
+              <div className="mt-3 text-2xl font-bold">{tenants.length}</div>
+              <div className="text-xs text-slate-400">المؤسسات</div>
+            </button>
+            <button onClick={() => setActiveTab('pending')} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-right hover:border-amber-500/40 transition-colors">
+              <RefreshCw className="h-4 w-4 text-amber-300" />
+              <div className="mt-3 text-2xl font-bold">{pendingRequests.length}</div>
+              <div className="text-xs text-slate-400">بانتظار الاعتماد</div>
+            </button>
+            <button onClick={() => setActiveTab('all')} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-right hover:border-emerald-500/40 transition-colors">
+              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+              <div className="mt-3 text-2xl font-bold">{approvedRequests}</div>
+              <div className="text-xs text-slate-400">طلبات معتمدة</div>
+            </button>
+            <button onClick={() => setActiveTab('assistants')} className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-right hover:border-violet-500/40 transition-colors">
+              <Users className="h-4 w-4 text-violet-300" />
+              <div className="mt-3 text-2xl font-bold">{assistants.filter(item => item.active).length}</div>
+              <div className="text-xs text-slate-400">مساعدون نشطون</div>
             </button>
           </div>
         )}
@@ -632,6 +741,10 @@ export default function OwnerApprovalsPage() {
         {token && (
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
+              <button onClick={() => setActiveTab('overview')}
+                className={`px-3 py-1.5 rounded-full text-sm transition-colors ${activeTab === 'overview' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/25' : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'}`}>
+                نظرة عامة
+              </button>
               <button onClick={() => setActiveTab('pending')}
                 className={`px-3 py-1.5 rounded-full text-sm transition-colors ${activeTab === 'pending' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/25' : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'}`}>
                 الطلبات المعلقة
@@ -640,10 +753,51 @@ export default function OwnerApprovalsPage() {
                 className={`px-3 py-1.5 rounded-full text-sm transition-colors ${activeTab === 'all' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/25' : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'}`}>
                 كل الطلبات
               </button>
+              <button onClick={() => setActiveTab('tenants')}
+                className={`px-3 py-1.5 rounded-full text-sm transition-colors ${activeTab === 'tenants' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/25' : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'}`}>
+                المؤسسات
+              </button>
               <button onClick={() => setActiveTab('assistants')}
                 className={`px-3 py-1.5 rounded-full text-sm transition-colors ${activeTab === 'assistants' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/25' : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-white'}`}>
                 المساعدون
               </button>
+            </div>
+          </div>
+        )}
+
+        {token && activeTab === 'tenants' && (
+          <div className="rounded-2xl border border-slate-700 bg-slate-900/70 p-6 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">إدارة المؤسسات</h2>
+                <p className="text-xs text-slate-400">راقب المؤسسات والمستخدمين وأوقف الوصول عند الحاجة</p>
+              </div>
+              <button onClick={() => loadTenants(token)} className="rounded-lg border border-slate-600 px-3 py-1.5 text-xs hover:bg-slate-800">تحديث</button>
+            </div>
+            <div className="space-y-3">
+              {tenants.length === 0 && <p className="py-6 text-center text-sm text-slate-500">لا توجد مؤسسات معتمدة</p>}
+              {tenants.map(tenant => (
+                <div key={tenant.id} className="rounded-xl border border-slate-700 bg-slate-950/60 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="font-semibold">{tenant.name}</div>
+                      <div className="mt-1 font-mono text-xs text-slate-400" dir="ltr">{tenant.code}</div>
+                    </div>
+                    <span className={`rounded-full px-2 py-1 text-xs ${tenant.status === 'active' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}`}>
+                      {tenant.status === 'active' ? 'نشطة' : 'موقوفة'}
+                    </span>
+                  </div>
+                  <div className="mt-4 grid gap-3 text-xs sm:grid-cols-3">
+                    <div><span className="text-slate-500">المستخدمون: </span>{tenant.user_count}</div>
+                    <div><span className="text-slate-500">الإدارات: </span>{Array.isArray(tenant.enabled_departments) ? tenant.enabled_departments.length : 0}</div>
+                    <div dir="ltr" className="truncate text-slate-300">{tenant.first_admin_email}</div>
+                  </div>
+                  <button onClick={() => toggleTenantStatus(tenant)} disabled={tenantActionId === tenant.id}
+                    className={`mt-4 rounded-lg border px-3 py-1.5 text-xs disabled:opacity-50 ${tenant.status === 'active' ? 'border-rose-700/60 text-rose-300 hover:bg-rose-950/30' : 'border-emerald-700/60 text-emerald-300 hover:bg-emerald-950/30'}`}>
+                    {tenantActionId === tenant.id ? 'جارٍ التنفيذ...' : tenant.status === 'active' ? 'إيقاف المؤسسة' : 'إعادة تفعيل المؤسسة'}
+                  </button>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -711,23 +865,22 @@ export default function OwnerApprovalsPage() {
               <CheckCircle2 className="w-5 h-5 text-emerald-400" />
               <h3 className="font-bold text-emerald-300 text-base">تم اعتماد: {approvedName}</h3>
             </div>
-            <p className="text-xs text-slate-400">احفظ هذه البيانات وأرسلها لمدير المؤسسة — لن تظهر مرة أخرى.</p>
+            <p className="text-xs text-slate-400">أرسل رابط التفعيل لمدير المؤسسة ليحدد كلمة مروره بنفسه.</p>
             <div className="space-y-2">
               <CredRow label="رمز المؤسسة" value={lastApprove.tenant?.code || ''} />
               {lastApprove.tenant?.activation_code && (
                 <CredRow label="كود التفعيل" value={lastApprove.tenant.activation_code} />
               )}
               <CredRow label="اسم المستخدم" value={lastApprove.first_admin.username || ''} />
-              <CredRow label="كلمة المرور المؤقتة" value={lastApprove.first_admin.temp_password || ''} />
+              <CredRow label="رابط التفعيل" value={lastApprove.first_admin.activation_link || ''} />
               <CredRow label="البريد الإلكتروني" value={lastApprove.first_admin.email || ''} />
             </div>
             <div className="bg-slate-800/60 rounded-xl p-3 text-xs text-slate-300 space-y-1">
               <p>📋 <strong>تعليمات الدخول الأول:</strong></p>
-              <p>١. افتح <span className="font-mono text-cyan-400">dev.d-me.ly/entry</span></p>
-              <p>٢. أدخل رمز المؤسسة واسم المستخدم وكلمة المرور المؤقتة</p>
+              <p>١. افتح رابط التفعيل المرسل للمدير المؤسسي</p>
+              <p>٢. حدد كلمة المرور الخاصة بالحساب</p>
               <p>🔑 <strong>لتفعيل التطبيق المكتبي:</strong> أدخل "رمز المؤسسة" في خانة المؤسسة، و"كود التفعيل" في خانة الكود</p>
-              <p>٣. سيُطلب منك تغيير كلمة المرور فوراً</p>
-              <p>٤. بعد التغيير ستنتقل لمعالج إعداد المنظومة</p>
+              <p>٣. بعد التفعيل ستنتقل لمعالج إعداد المنظومة</p>
             </div>
 
             {lastApprove.provisioning_package?.bundles?.length ? (
@@ -750,7 +903,7 @@ export default function OwnerApprovalsPage() {
         )}
 
         {/* Requests list */}
-        {token && activeTab !== 'assistants' && (
+        {token && (activeTab === 'pending' || activeTab === 'all') && (
           <div className="rounded-2xl border border-slate-700 bg-slate-900/70 p-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>

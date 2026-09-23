@@ -25,8 +25,8 @@ export interface PendingUserRecord {
   reviewed_at?: number;
   reviewed_by?: string;
   reject_reason?: string;
-  // credentials set after approval
-  temp_password?: string;
+  // activation link set after approval
+  activation_link?: string;
 }
 
 // ── File helpers ──────────────────────────────────────────────────────────────
@@ -97,8 +97,8 @@ export function createPendingUser(input: {
   return record;
 }
 
-/** Approve a pending user — stores temp_password */
-export function approvePendingUser(id: string, reviewedBy: string, tempPassword: string): PendingUserRecord {
+/** Approve a pending user — stores the activation link returned to the polling client */
+export function approvePendingUser(id: string, reviewedBy: string, activationLink: string): PendingUserRecord {
   const records = readPending();
   const idx = records.findIndex(r => r.id === id);
   if (idx === -1) throw new Error('record_not_found');
@@ -109,7 +109,7 @@ export function approvePendingUser(id: string, reviewedBy: string, tempPassword:
     status:       'approved',
     reviewed_at:  Date.now(),
     reviewed_by:  reviewedBy,
-    temp_password: tempPassword,
+    activation_link: activationLink,
   };
   writePending(records);
   return records[idx];

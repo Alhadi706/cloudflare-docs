@@ -1,4 +1,3 @@
-import { authInviteUser } from '@/lib/auth-store-backend';
 import type { DepartmentCode, UserRole } from '@/lib/user-store';
 
 export interface ProvisionedCredential {
@@ -9,7 +8,7 @@ export interface ProvisionedCredential {
   section_name?: string;
   email: string;
   username: string;
-  temp_password: string;
+  activation_link: string;
 }
 
 export interface ProvisionedDepartmentBundle {
@@ -17,7 +16,7 @@ export interface ProvisionedDepartmentBundle {
   department_code: DepartmentCode;
   department_name: string;
   app_download_key: string;
-  manager: ProvisionedCredential;
+  manager?: ProvisionedCredential;
   sections: ProvisionedCredential[];
 }
 
@@ -123,92 +122,19 @@ const DEPARTMENT_TEMPLATES: DepartmentTemplate[] = [
   },
 ];
 
-function normalizeEmailPart(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 24);
-}
-
-function buildProvisionEmail(tenantCode: string, scope: string, roleKey: string, index?: number): string {
-  const tenant = normalizeEmailPart(tenantCode) || 'tenant';
-  const dept = normalizeEmailPart(scope) || 'dept';
-  const suffix = index ? `-${index}` : '';
-  return `${roleKey}.${dept}${suffix}@${tenant}.local`;
-}
-
 export async function provisionTenantCentralAccounts(input: {
   tenant_id: string;
   tenant_code: string;
   organization_name: string;
   invited_by: string;
 }): Promise<TenantProvisioningPackage> {
-  const bundles: ProvisionedDepartmentBundle[] = [];
-
-  for (const template of DEPARTMENT_TEMPLATES) {
-    const managerName = `مدير ${template.department_name}`;
-    const managerEmail = buildProvisionEmail(input.tenant_code, template.scope, 'manager');
-    const managerInvite = await authInviteUser({
-      full_name: managerName,
-      email: managerEmail,
-      role: 'dept_manager',
-      department_code: template.department_code,
-      tenant_id: input.tenant_id,
-      tenant_code: input.tenant_code,
-      invited_by: input.invited_by,
-      organization_name: input.organization_name,
-      job_title: managerName,
-    });
-
-    const manager: ProvisionedCredential = {
-      full_name: managerInvite.user.full_name,
-      role: managerInvite.user.role,
-      department_code: template.department_code,
-      email: managerInvite.user.email,
-      username: managerInvite.username,
-      temp_password: managerInvite.temp_password,
-    };
-
-    const sections: ProvisionedCredential[] = [];
-    for (let i = 0; i < template.sections.length; i += 1) {
-      const sectionName = template.sections[i];
-      const sectionId = `${template.department_code}-SEC-${String(i + 1).padStart(2, '0')}`;
-      const sectionEmail = buildProvisionEmail(input.tenant_code, template.scope, 'section', i + 1);
-      const sectionInvite = await authInviteUser({
-        full_name: `رئيس ${sectionName}`,
-        email: sectionEmail,
-        role: 'section_manager',
-        department_code: template.department_code,
-        section_id: sectionId,
-        tenant_id: input.tenant_id,
-        tenant_code: input.tenant_code,
-        invited_by: input.invited_by,
-        organization_name: input.organization_name,
-        job_title: `رئيس ${sectionName}`,
-      });
-
-      sections.push({
-        full_name: sectionInvite.user.full_name,
-        role: sectionInvite.user.role,
-        department_code: template.department_code,
-        section_id: sectionId,
-        section_name: sectionName,
-        email: sectionInvite.user.email,
-        username: sectionInvite.username,
-        temp_password: sectionInvite.temp_password,
-      });
-    }
-
-    bundles.push({
+  const bundles: ProvisionedDepartmentBundle[] = DEPARTMENT_TEMPLATES.map((template) => ({
       scope: template.scope,
       department_code: template.department_code,
       department_name: template.department_name,
       app_download_key: template.app_download_key,
-      manager,
-      sections,
-    });
-  }
+      sections: [],
+  }));
 
   return {
     generated_at: Date.now(),

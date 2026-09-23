@@ -25,51 +25,8 @@ export default function DeviceActivationPanel({ appKey, initialOrganization = ''
   const requestInstitutionUrl = `/entry/request-institution?app=${encodeURIComponent(appKey)}${organization.trim() ? `&org=${encodeURIComponent(organization.trim())}` : ''}`;
 
   const activate = async () => {
-    if (!organization.trim() || !activationCode.trim()) {
-      setError('ادخل اسم المؤسسة ورمز التفعيل');
-      return;
-    }
-
-    setLoading(true);
     setError('');
-    setInfo('');
-    try {
-      const res = await fetch('/api/auth/device-activate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          organization: organization.trim(),
-          activation_code: activationCode.trim(),
-          app: appKey,
-        }),
-      });
-      const data = await res.json();
-      if (res.status === 202 && data?.pending_approval) {
-        setInfo(data?.message || 'تم إرسال طلب انضمام الإدارة للموافقة الأمنية.');
-        return;
-      }
-      if (!res.ok || !data?.activation) {
-        setError(data?.error || 'فشل التفعيل');
-        return;
-      }
-
-      const activation = data.activation;
-      localStorage.setItem('tenant_id', activation.tenant_id);
-      localStorage.setItem('active_tenant_id', activation.tenant_id);
-      localStorage.setItem('tenant_code', activation.tenant_code);
-      localStorage.setItem('active_tenant_code', activation.tenant_code);
-      localStorage.setItem('org_name', activation.organization_name);
-      localStorage.setItem('launch_app', appKey);
-      localStorage.setItem(`device_activation:${appKey}`, JSON.stringify(activation));
-      const exp = new Date(Date.now() + 7 * 86400 * 1000).toUTCString();
-      document.cookie = `app_scope=${encodeURIComponent(appKey)}; path=/; expires=${exp}; SameSite=Lax`;
-
-      onActivated(activation);
-    } catch {
-      setError('تعذر الاتصال بالخادم');
-    } finally {
-      setLoading(false);
-    }
+    setInfo('تم تجميد تفعيل الجهاز. استخدم الدخول الموحد برمز المؤسسة والبريد وكلمة المرور.');
   };
 
   return (

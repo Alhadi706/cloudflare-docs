@@ -4,11 +4,16 @@
  * Routes that match ISOLATED_PATHS get a plain full-screen wrapper.
  */
 import { usePathname } from 'next/navigation';
-import Sidebar from '@/components/Sidebar';
-import Header from '@/components/Header';
+import dynamic from 'next/dynamic';
 import ToastProvider from '@/components/ToastProvider';
-import { OperationalContextSync } from '@/components/OperationalContextSync';
-import GlobalMapBackground from '@/components/GlobalMapBackground';
+
+const Sidebar = dynamic(() => import('@/components/Sidebar'), { ssr: false });
+const Header = dynamic(() => import('@/components/Header'), { ssr: false });
+const OperationalContextSync = dynamic(
+  () => import('@/components/OperationalContextSync').then((m) => m.OperationalContextSync),
+  { ssr: false }
+);
+const GlobalMapBackground = dynamic(() => import('@/components/GlobalMapBackground'), { ssr: false });
 
 const ISOLATED_PATHS = ['/', '/entry', '/m', '/owner', '/operations-maintenance-demo'];
 

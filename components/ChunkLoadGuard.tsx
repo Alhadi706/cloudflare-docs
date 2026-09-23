@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 
 const RECOVERY_META_KEY = 'chunk-load-recovery-meta';
-const MAX_RECOVERIES = 2;
+const MAX_RECOVERIES = 5;
 const RECOVERY_WINDOW_MS = 20000;
 const STABLE_SESSION_RESET_MS = 12000;
 

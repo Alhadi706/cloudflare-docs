@@ -4,12 +4,13 @@
  * Activates the account and returns a session token.
  */
 import { NextRequest, NextResponse }       from 'next/server';
-import { findByEmail, findByToken, updateUser } from '@/lib/user-store';
+import { hashPassword } from '@/lib/user-store';
+import { authFindByEmail, authUpdateUser } from '@/lib/auth-store-backend';
 import { verifyActivationToken, makeAuthToken } from '@/lib/auth-tokens';
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
-  const { token } = body;
+  const { token, password } = body;
 
   if (!token)
     return NextResponse.json({ detail: 'الرمز مطلوب', code: 'missing_token' }, { status: 400 });
@@ -19,7 +20,10 @@ export async function POST(req: NextRequest) {
   if (!decoded)
     return NextResponse.json({ detail: 'رابط التفعيل غير صالح أو تالف', code: 'invalid_token' }, { status: 400 });
 
-  const user = findByEmail(decoded.email);
+  if (!password || String(password).length < 8)
+    return NextResponse.json({ detail: 'كلمة المرور الجديدة يجب أن تكون 8 أحرف على الأقل', code: 'password_required' }, { status: 400 });
+
+  const user = await authFindByEmail(decoded.email);
   if (!user)
     return NextResponse.json({ detail: 'البريد الإلكتروني غير مسجل', code: 'user_not_found' }, { status: 404 });
 
@@ -44,8 +48,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'انتهت صلاحية رابط التفعيل. أعد إرسال رمز جديد.', code: 'expired' }, { status: 401 });
 
   // ── Activate ─────────────────────────────────────────────────
-  updateUser(user.email, {
+  const { hash, salt } = hashPassword(String(password));
+  await authUpdateUser(user.email, {
     status:           'verified',
+    hashed_password:  hash,
+    password_salt:    salt,
+    must_change_password: false,
     verified_at:      Date.now(),
     activation_otp:   '',
     activation_token: '',

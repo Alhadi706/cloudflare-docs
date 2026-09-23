@@ -100,11 +100,12 @@ export default function Sidebar({ className }: { className?: string }) {
     const route = deptRoute(dept);
     return canAccessPathForScope(route, appScope);
   });
+  const currentRole = String(currentUser?.role || '');
   const isAdmin =
-    currentUser?.role === 'super_admin' ||
-    currentUser?.role === 'admin'       ||
-    currentUser?.role === 'founder'     ||
-    currentUser?.role === 'tenant_admin'||
+    currentRole === 'super_admin' ||
+    currentRole === 'admin'       ||
+    currentRole === 'founder'     ||
+    currentRole === 'tenant_admin'||
     !!currentUser?.roles?.includes('admin') ||
     !!currentUser?.roles?.includes('super_admin') ||
     !!currentUser?.roles?.includes('founder') ||
@@ -113,7 +114,7 @@ export default function Sidebar({ className }: { className?: string }) {
     isAdmin ||
     ['supervisor', 'section_manager', 'dept_manager', 'site_manager',
      'project_manager', 'hr_manager', 'finance_manager', 'tenant_admin']
-      .some(r => currentUser?.role === r || !!currentUser?.roles?.includes(r));
+      .some(r => currentRole === r || !!currentUser?.roles?.includes(r));
   // ── Scope-aware nav items ─────────────────────────────────────────────────
   // The app-scope isolation principle:
   //   appScope = 'all'  → user has full platform access (super_admin / tenant_admin)

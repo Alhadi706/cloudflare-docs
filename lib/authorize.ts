@@ -20,6 +20,8 @@
  */
 
 import { NextResponse } from 'next/server';
+import { resolveOrganizationContext } from './organization-context';
+import type { OrganizationContext } from './organization-context';
 import type { Permission } from './permissions';
 import { hasPermission } from './permissions';
 
@@ -31,6 +33,9 @@ export interface AuthorizedContext {
   email:          string;
   role:           string;
   departmentCode: string | null;
+  sectionId:      string | null;
+  organizationContext: OrganizationContext;
+  dataScope: OrganizationContext['dataScope'];
 }
 
 // ── authorize() ──────────────────────────────────────────────────────────────
@@ -43,6 +48,20 @@ export interface AuthorizeOptions {
    * (platform admins/founders are always exempt).
    */
   requiredDepts?: string[];
+  /** Resource scope requested by the route. It is compared with trusted claims, never adopted. */
+  dataScope?: {
+    tenantId?: string | null;
+    departmentCode?: string | null;
+    sectionId?: string | null;
+  };
+}
+
+function parseTrustedModules(value: string | null, departmentCode: string | null): string[] {
+  const modules = (value ?? '')
+    .split(',')
+    .map((module) => module.trim().toUpperCase())
+    .filter(Boolean);
+  return modules.length ? modules : departmentCode ? [departmentCode] : ['ADMIN'];
 }
 
 /**
@@ -65,12 +84,37 @@ export function authorize(
   const email          = (req.headers.get('x-verified-email')       ?? '').trim();
   const role           = (req.headers.get('x-verified-role')        ?? '').trim();
   const departmentCode = (req.headers.get('x-verified-dept-code')   ?? '').trim() || null;
+  const sectionId      = (req.headers.get('x-verified-section-id')  ?? '').trim() || null;
 
   if (!tenantId || !role) {
     // Middleware should have blocked this — belt-and-suspenders
     return NextResponse.json(
       { detail: 'غير مصرح — يرجى تسجيل الدخول', code: 'unauthorized' },
       { status: 401 }
+    );
+  }
+
+  const requestedScope = options?.dataScope;
+  const organizationContext = resolveOrganizationContext({
+    verifiedTenantId: tenantId,
+    verifiedTenantCode: tenantCode,
+    verifiedRole: role,
+    verifiedDepartmentCode: departmentCode,
+    verifiedSectionId: sectionId,
+    activeModules: parseTrustedModules(req.headers.get('x-verified-active-modules'), departmentCode),
+    clientTenantId: requestedScope?.tenantId,
+    clientDepartmentCode: requestedScope?.departmentCode,
+    clientSectionId: requestedScope?.sectionId,
+  });
+
+  if (!organizationContext.valid || !organizationContext.dataScope.valid) {
+    return NextResponse.json(
+      {
+        detail: 'نطاق المؤسسة المطلوب غير مسموح',
+        code: 'organization_scope_forbidden',
+        reason: organizationContext.reason,
+      },
+      { status: 403 },
     );
   }
 
@@ -106,7 +150,16 @@ export function authorize(
     }
   }
 
-  return { tenantId, tenantCode, email, role, departmentCode };
+  return {
+    tenantId,
+    tenantCode,
+    email,
+    role,
+    departmentCode,
+    sectionId,
+    organizationContext,
+    dataScope: organizationContext.dataScope,
+  };
 }
 
 /**

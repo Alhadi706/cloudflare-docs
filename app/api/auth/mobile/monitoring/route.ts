@@ -7,14 +7,7 @@ import {
 
 const B = process.env.BACKEND_URL ?? 'http://localhost:7860';
 
-/**
- * Resolve the employee number from middleware-verified headers.
- * This endpoint is ONLY for مركز التحكم (Control Center) teams.
- * Corrosion field teams use /api/auth/mobile/corrosion-teams.
- */
 function resolveEmpNo(req: NextRequest): string {
-  const fromHeader = (req.headers.get('x-verified-employee-no') ?? '').trim().toUpperCase();
-  if (fromHeader) return fromHeader;
   return (req.headers.get('x-verified-email') ?? '')
     .replace('@mobile.local', '').split('_').slice(1).join('_').toUpperCase();
 }
@@ -33,7 +26,9 @@ export async function GET(req: NextRequest) {
   if (mode === 'pending' && isSup) {
     try {
       const res = await fetch(`${B}/api/v1/ctrl/readings/pending?level=supervisor`, {
-        cache: 'no-store', signal: AbortSignal.timeout(8000),
+        cache: 'no-store',
+        headers: { 'X-Tenant-ID': auth.tenantId },
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         const d = await res.json();
@@ -48,7 +43,7 @@ export async function GET(req: NextRequest) {
   try {
     const res = await fetch(`${B}/api/v1/ctrl/monitoring-teams`, {
       cache: 'no-store',
-      headers: { 'X-Tenant-ID': auth.tenantId || 'aaaaaaaa-0000-4000-a000-000000000001' },
+      headers: { 'X-Tenant-ID': auth.tenantId },
       signal: AbortSignal.timeout(8000),
     });
     if (res.ok) {
@@ -60,98 +55,38 @@ export async function GET(req: NextRequest) {
       }>;
 
       if (mode === 'my_team') {
-        // Use /by-employee which correctly resolves employee_no → employee_id
-        try {
-          const byEmpRes = await fetch(
-            `${B}/api/v1/ctrl/monitoring-teams/by-employee?employee_no=${encodeURIComponent(empNo)}`,
-            { cache: 'no-store', signal: AbortSignal.timeout(8000) }
-          );
-          if (byEmpRes.ok) {
-            const byEmpData = await byEmpRes.json();
-            const byEmpTeams = (byEmpData.teams || []) as Array<{
-              id: string; station_id: string; station_name: string;
-              zone: string; shift: string; status: string; member_role: string;
-            }>;
-            const ZONE_MAP: Record<string, string> = {
-              'المسار الأوسط': 'central_branch', 'حقول الآبار': 'well_fields',
-              'المسار الشرقي': 'eastern_branch', 'منطقة طاز': 'taz',
-            };
-            const { STATION_PRESETS } = await import('@/lib/mobile-field-store');
-            const builtTeams = byEmpTeams.map(t => {
-              const presetKey = ZONE_MAP[t.zone] || 'central_branch';
-              return {
-                id: t.id, team_name: t.station_name || t.station_id,
-                station_type: presetKey, location_label: t.zone || '',
-                station_id: t.station_id, shift: t.shift || 'صباحي',
-                member_role: t.member_role || 'راصد',
-                member_employee_nos: [] as string[], supervisor_employee_nos: [] as string[],
-                field_groups: STATION_PRESETS[presetKey]?.field_groups ?? [],
-                is_active: t.status === 'نشط' || t.status === 'active',
-              };
-            });
-            const primary = builtTeams.find(t => t.member_role === 'رئيس فريق') ?? builtTeams[0] ?? null;
-            return NextResponse.json({
-              ok: true, team: primary, teams: builtTeams,
-              recent_readings: [], source: 'db', dept: 'control_center',
-            });
-          }
-        } catch { /* fall through */ }
-        // Memory fallback
-        const { getMonitoringTeams } = await import('@/lib/mobile-field-store');
-        const localTeams = getMonitoringTeams(auth.tenantId).filter(t =>
-          t.member_employee_nos?.includes(empNo) || t.supervisor_employee_nos?.includes(empNo)
+        // filter teams where empNo matches any member
+        const myTeams = dbTeams.filter(t =>
+          t.members?.some(m => String(m.employee_id) === empNo || m.name_ar?.includes(empNo))
         );
-        return NextResponse.json({
-          ok: true, team: localTeams[0] ?? null, teams: localTeams,
-          recent_readings: [], source: 'memory', dept: 'control_center',
-        });
+        return NextResponse.json({ ok: true, teams: myTeams, source: 'db' });
       }
 
       if (mode === 'team_detail') {
         const teamId = req.nextUrl.searchParams.get('team_id') || '';
         const team   = dbTeams.find(t => t.id === teamId);
         if (!team) return NextResponse.json({ detail: 'الفريق غير موجود' }, { status: 404 });
-        return NextResponse.json({ ok: true, team, source: 'db', dept: 'control_center' });
+        return NextResponse.json({ ok: true, team, source: 'db' });
       }
 
-      // all_teams_summary: control center teams only
-      return NextResponse.json({
-        ok: true,
-        teams: dbTeams,
-        source: 'db',
-        dept: 'control_center',
-      });
+      return NextResponse.json({ ok: true, teams: dbTeams, source: 'db' });
     }
   } catch { /* fall through to in-memory */ }
 
-  // Fallback: in-memory store (control center only)
+  // Fallback: in-memory store
   const { getMonitoringTeams } = await import('@/lib/mobile-field-store');
   if (mode === 'my_team') {
-    const teams = getMonitoringTeams(auth.tenantId).filter(t =>
-      t.supervisor_employee_nos?.includes(empNo) || t.member_employee_nos?.includes(empNo)
-    );
-    return NextResponse.json({
-      ok: true,
-      team: teams[0] ?? null,
-      teams,
-      recent_readings: [],
-      source: 'memory',
-      dept: 'control_center',
-    });
+    const teams = getMonitoringTeams(auth.tenantId).filter(t => t.supervisor_employee_nos?.includes(empNo));
+    return NextResponse.json({ ok: true, teams, source: 'memory' });
   }
   if (mode === 'team_detail') {
     const teamId = req.nextUrl.searchParams.get('team_id') || '';
     const team   = getMonitoringTeam(auth.tenantId, teamId);
     if (!team) return NextResponse.json({ detail: 'الفريق غير موجود' }, { status: 404 });
-    return NextResponse.json({ ok: true, team, source: 'memory', dept: 'control_center' });
+    return NextResponse.json({ ok: true, team, source: 'memory' });
   }
   const teams = getMonitoringTeams(auth.tenantId);
-  return NextResponse.json({
-    ok: true,
-    teams,
-    source: 'memory',
-    dept: 'control_center',
-  });
+  return NextResponse.json({ ok: true, teams, source: 'memory' });
 }
 
 export async function POST(req: NextRequest) {
@@ -169,7 +104,7 @@ export async function POST(req: NextRequest) {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Tenant-ID': auth.tenantId || 'aaaaaaaa-0000-4000-a000-000000000001',
+          'X-Tenant-ID': auth.tenantId,
         },
         body: JSON.stringify(teamData),
         signal: AbortSignal.timeout(8000),
@@ -215,7 +150,7 @@ export async function POST(req: NextRequest) {
       };
       const dbRes = await fetch(`${B}/api/v1/ctrl/readings/submit`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-Tenant-ID': auth.tenantId },
         body: JSON.stringify(dbBody),
         signal: AbortSignal.timeout(8000),
       });

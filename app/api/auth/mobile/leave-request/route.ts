@@ -6,12 +6,20 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { authorize } from '@/lib/authorize';
+import { appendMobileNotification } from '@/lib/mobile-notifications-store';
 import fs from 'fs';
 import path from 'path';
 
 const DATA_DIR = path.join(process.cwd(), '.data', 'mobile-field');
 
-type LeaveStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+type LeaveStatus =
+  | 'pending_section_head_approval'
+  | 'pending_dept_manager_approval'
+  | 'pending_finance_approval'
+  | 'pending_hr_approval'
+  | 'approved'
+  | 'rejected'
+  | 'cancelled';
 
 interface LeaveRequest {
   id: string;
@@ -24,7 +32,9 @@ interface LeaveRequest {
   days: number;
   reason: string;
   status: LeaveStatus;
+  workflow_stage: 'section_head' | 'dept_manager' | 'finance_manager' | 'hr' | 'done';
   submitted_at: string;
+  requester_role?: string;
   reviewed_by?: string;
   reviewed_at?: string;
   rejection_reason?: string;
@@ -70,6 +80,25 @@ function resolveEmpNo(req: NextRequest): string {
   const fromHeader = (req.headers.get('x-verified-employee-no') ?? '').trim().toUpperCase();
   if (fromHeader) return fromHeader;
   return (req.headers.get('x-verified-email') ?? '').replace(/@.*$/, '').split('_').slice(1).join('_').toUpperCase();
+}
+
+function resolveInitialStage(role: string, departmentCode: string): {
+  status: LeaveStatus;
+  stage: LeaveRequest['workflow_stage'];
+} {
+  const r = String(role || '').toLowerCase();
+  const dept = String(departmentCode || '').toUpperCase();
+
+  if (r === 'section_manager') {
+    return { status: 'pending_dept_manager_approval', stage: 'dept_manager' };
+  }
+  if (r === 'dept_manager') {
+    return { status: 'pending_finance_approval', stage: 'finance_manager' };
+  }
+  if (r === 'finance_manager' || r === 'finance_controller' || dept === 'FIN') {
+    return { status: 'pending_hr_approval', stage: 'hr' };
+  }
+  return { status: 'pending_section_head_approval', stage: 'section_head' };
 }
 
 export async function GET(req: NextRequest) {
@@ -121,6 +150,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'تاريخ البدء يجب أن يكون قبل تاريخ الانتهاء' }, { status: 400 });
   }
 
+  const role = String(auth.role || '').toLowerCase();
+  const initial = resolveInitialStage(role, auth.departmentCode || '');
+
   const request: LeaveRequest = {
     id:            `leave-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     tenant_id:     auth.tenantId,
@@ -131,13 +163,24 @@ export async function POST(req: NextRequest) {
     end_date:      endDate,
     days:          calcDays(startDate, endDate),
     reason,
-    status:        'pending',
+    status:        initial.status,
+    workflow_stage: initial.stage,
     submitted_at:  new Date().toISOString(),
+    requester_role: role,
   };
 
   const all = readLeaves(auth.tenantId);
   all.push(request);
   writeLeaves(auth.tenantId, all);
+
+  appendMobileNotification(auth.tenantId, {
+    employee_no: empNo,
+    title: 'تم استلام طلب الإجازة',
+    body: 'تم إرسال طلبك وسيتم تمريره عبر سلسلة الموافقات المعتمدة.',
+    url: '/m?tab=team_mgmt',
+    type: 'workflow',
+    urgency: 'normal',
+  });
 
   return NextResponse.json({ ok: true, leave_request: request });
 }
@@ -156,7 +199,7 @@ export async function PATCH(req: NextRequest) {
   const idx = all.findIndex(r => r.id === id && r.employee_no === empNo);
   if (idx < 0) return NextResponse.json({ detail: 'الطلب غير موجود' }, { status: 404 });
 
-  if (all[idx].status !== 'pending') {
+  if (!String(all[idx].status || '').startsWith('pending_')) {
     return NextResponse.json({ detail: 'يمكن إلغاء الطلبات المعلقة فقط' }, { status: 400 });
   }
 

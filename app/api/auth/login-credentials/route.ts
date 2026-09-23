@@ -8,7 +8,7 @@
  * Returns: { token, role, department_code, section_id, home_route, ... }
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { makeAuthToken }             from '@/lib/auth-tokens';
+import { makeAuthToken, verifyAuthToken } from '@/lib/auth-tokens';
 import { verifyPassword }            from '@/lib/user-store';
 import { pgPool }                    from '@/lib/db-pg';
 import { getHomeRoute }              from '@/lib/rbac';
@@ -63,10 +63,18 @@ interface AuthRow {
   onboarding_complete: boolean | null;
 }
 
+interface TenantRow {
+  id: string;
+  code: string;
+  name: string | null;
+  status: string;
+}
+
+const SAFE_LOGIN_ERROR = 'اسم المستخدم أو كلمة المرور غير صحيحة';
+
 async function findUser(
   identity: string,
-  tenantCode: string | null,
-  tenantId: string | null,
+  tenant: TenantRow,
 ): Promise<AuthRow | null> {
   const SELECT = `
     SELECT id, email, username, role, status, full_name,
@@ -76,33 +84,29 @@ async function findUser(
     FROM   auth_users
   `;
 
-  // Tenant-scoped lookup first
-  if (tenantId || tenantCode) {
-    let sql = SELECT + ` WHERE (LOWER(username) = $1 OR LOWER(email) = $1)`;
-    const params: (string)[] = [identity];
-    if (tenantId) {
-      params.push(tenantId);
-      sql += ` AND tenant_id = $${params.length}`;
-    } else if (tenantCode) {
-      params.push(tenantCode);
-      sql += ` AND LOWER(tenant_code) = $${params.length}`;
-    }
-    sql += ' LIMIT 1';
-    try {
-      const { rows } = await pgPool.query<AuthRow>(sql, params);
-      if (rows.length) return rows[0];
-    } catch (err) { console.error('[login-credentials] DB error (scoped):', err); }
-  }
-
-  // Fallback: any matching user
   try {
     const { rows } = await pgPool.query<AuthRow>(
-      SELECT + ` WHERE (LOWER(username) = $1 OR LOWER(email) = $1) LIMIT 1`,
-      [identity],
+      SELECT + ` WHERE (LOWER(username) = $1 OR LOWER(email) = $1) AND tenant_id = $2 LIMIT 1`,
+      [identity, tenant.id],
     );
     return rows[0] ?? null;
   } catch (err) {
-    console.error('[login-credentials] DB error (unscoped):', err);
+    console.error('[login-credentials] DB error (tenant-scoped):', err);
+    return null;
+  }
+}
+
+async function findActiveTenant(tenantCode: string): Promise<TenantRow | null> {
+  try {
+    const { rows } = await pgPool.query<TenantRow>(
+      'SELECT id, code, name, status FROM auth_tenants WHERE LOWER(code) = $1 LIMIT 1',
+      [tenantCode],
+    );
+    const tenant = rows[0] ?? null;
+    if (!tenant || tenant.status !== 'active') return null;
+    return tenant;
+  } catch (err) {
+    console.error('[login-credentials] tenant lookup failed:', err);
     return null;
   }
 }
@@ -116,7 +120,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ detail: 'بيانات غير صالحة' }, { status: 400 });
   }
 
-  const { username, password, tenant_code, tenant_id } = body;
+  const { username, password, tenant_code } = body;
   const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
                    || req.headers.get('x-real-ip') || 'unknown';
 
@@ -129,7 +133,13 @@ export async function POST(req: NextRequest) {
 
   const normalizedIdentity   = username.toLowerCase().trim();
   const normalizedTenantCode = (tenant_code ?? '').trim().toLowerCase() || null;
-  const normalizedTenantId   = (tenant_id  ?? '').trim() || null;
+
+  if (!normalizedTenantCode) {
+    return NextResponse.json(
+      { detail: 'رمز المؤسسة والبريد الإلكتروني وكلمة المرور مطلوبة' },
+      { status: 400 },
+    );
+  }
 
   const lockKey = `${clientIp}:${normalizedIdentity}`;
   const lockState = checkLock(lockKey);
@@ -140,7 +150,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const user = await findUser(normalizedIdentity, normalizedTenantCode, normalizedTenantId);
+  const tenant = await findActiveTenant(normalizedTenantCode);
+  const user = tenant ? await findUser(normalizedIdentity, tenant) : null;
 
   if (!user || !user.hashed_password || !user.password_salt) {
     const state = recordFailure(lockKey);
@@ -151,13 +162,20 @@ export async function POST(req: NextRequest) {
       );
     }
     return NextResponse.json(
-      { detail: 'اسم المستخدم أو كلمة المرور غير صحيحة' },
+      { detail: SAFE_LOGIN_ERROR },
       { status: 401 },
     );
   }
 
-  if (user.status === 'suspended') {
-    return NextResponse.json({ detail: 'الحساب موقوف. تواصل مع المسؤول.' }, { status: 403 });
+  if (user.status !== 'verified' || user.tenant_id !== tenant?.id) {
+    return NextResponse.json({ detail: SAFE_LOGIN_ERROR }, { status: 401 });
+  }
+
+  if (user.must_change_password) {
+    return NextResponse.json(
+      { detail: 'يلزم إكمال تفعيل الحساب قبل الدخول', next_step: '/activate' },
+      { status: 403 },
+    );
   }
 
   const valid = verifyPassword(password, user.hashed_password, user.password_salt);
@@ -170,7 +188,7 @@ export async function POST(req: NextRequest) {
       );
     }
     return NextResponse.json(
-      { detail: 'اسم المستخدم أو كلمة المرور غير صحيحة' },
+      { detail: SAFE_LOGIN_ERROR },
       { status: 401 },
     );
   }
@@ -179,9 +197,7 @@ export async function POST(req: NextRequest) {
 
   // Update last_login (non-blocking)
   pgPool.query(
-    user.status === 'invited'
-      ? `UPDATE auth_users SET last_login=$1, status='verified', verified_at=$1 WHERE id=$2`
-      : `UPDATE auth_users SET last_login=$1 WHERE id=$2`,
+    `UPDATE auth_users SET last_login=$1 WHERE id=$2`,
     [Date.now(), user.id],
   ).catch(err => console.error('[login-credentials] last_login update failed:', err));
 
@@ -202,6 +218,7 @@ export async function POST(req: NextRequest) {
     needs_bootstrap:      needsBootstrap,
     login_method:         'credentials',
   });
+  const claims = verifyAuthToken(token);
 
   return NextResponse.json({
     token,
@@ -217,11 +234,12 @@ export async function POST(req: NextRequest) {
     is_founder:           !!user.is_founder,
     must_change_password: user.must_change_password ?? false,
     needs_bootstrap:      needsBootstrap,
+    token_version:        claims?.token_version ?? null,
+    exp:                  claims?.exp ?? null,
     home_route:           getHomeRoute(
       (user.role ?? 'employee') as UserRole,
       (user.department_code ?? null) as DepartmentCode | null,
       null,
-      user.section_id ?? null,
     ),
   });
 }

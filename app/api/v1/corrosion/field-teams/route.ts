@@ -7,29 +7,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
-import { hashPassword, upsertEmployeeCredentialUser } from '@/lib/user-store';
 
 const DATA_DIR = path.join(process.cwd(), '.data', 'corrosion-field-teams');
 const MOBILE_DIR = path.join(process.cwd(), '.data', 'mobile-field');
 const ROLES_FILE = path.join(MOBILE_DIR, 'employee_mobile_roles.json');
 
+// Tenant identity must come from middleware's verified JWT — never a client-supplied header.
 function getTenantId(req: NextRequest): string {
-  return (
-    // x-verified-tenant-id is injected by middleware from the authenticated JWT — always correct
-    req.headers.get('x-verified-tenant-id') ||
-    req.headers.get('x-tenant-id') ||
-    req.headers.get('X-Tenant-ID') ||
-    'aaaaaaaa-0000-4000-a000-000000000001'
-  );
-}
-
-function getTenantCode(req: NextRequest): string {
-  return (
-    req.headers.get('x-verified-tenant-code') ||
-    req.headers.get('x-tenant-code') ||
-    req.headers.get('X-Tenant-Code') ||
-    'INFRA_OPS'
-  );
+  return (req.headers.get('x-verified-tenant-id') || '').trim();
 }
 
 function getTeamsFile(tenantId: string): string {
@@ -56,15 +41,13 @@ function writeTeams(tenantId: string, teams: any[]) {
 /**
  * When a team is saved:
  * 1. Grant each HR-linked member the 'corrosion_field' mobile role
- * 2. Auto-provision a mobile user account if they don't have one
- * Returns newly provisioned accounts so admin can share credentials
+ * 2. Account invitations stay in the central identity flow; no passwords are generated here.
  */
 function syncMobileRolesAndAccounts(
   tenantId: string,
-  tenantCode: string,
   members: any[]
-): Array<{ employeeNumber: string; name: string; tempPassword: string }> {
-  const provisioned: Array<{ employeeNumber: string; name: string; tempPassword: string }> = [];
+): Array<{ employeeNumber: string; name: string }> {
+  const assigned: Array<{ employeeNumber: string; name: string }> = [];
   try {
     fs.mkdirSync(MOBILE_DIR, { recursive: true });
     let roles: Record<string, string> = {};
@@ -77,38 +60,28 @@ function syncMobileRolesAndAccounts(
       const key = `${tenantId}:${empNo}`;
       if (!roles[key]) {
         roles[key] = 'corrosion_field';
+        assigned.push({ employeeNumber: empNo, name: m.name || empNo });
       }
-      // Try to provision mobile account using dynamic import
-      try {
-        const tempPassword = `${empNo.slice(-4)}#Corr${new Date().getFullYear()}`;
-        const { hash, salt } = hashPassword(tempPassword);
-        upsertEmployeeCredentialUser({
-          tenant_id: tenantId,
-          tenant_code: tenantCode,
-          employee_no: empNo,
-          full_name: m.name || empNo,
-          department_code: 'corrosion',
-          password_hash: hash,
-          password_salt: salt,
-          mobile_role: 'corrosion_field',
-        });
-        provisioned.push({ employeeNumber: empNo, name: m.name || empNo, tempPassword });
-      } catch { /* user-store unavailable in edge runtime — handled via mobile roles file */ }
     }
     fs.writeFileSync(ROLES_FILE, JSON.stringify(roles, null, 2));
   } catch { /* non-fatal */ }
-  return provisioned;
+  return assigned;
 }
 
 export async function GET(req: NextRequest) {
   const tenantId = getTenantId(req);
+  if (!tenantId) {
+    return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
+  }
   const teams = readTeams(tenantId);
   return NextResponse.json({ teams });
 }
 
 export async function POST(req: NextRequest) {
   const tenantId = getTenantId(req);
-  const tenantCode = getTenantCode(req);
+  if (!tenantId) {
+    return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
+  }
   let body: any;
   try {
     body = await req.json();
@@ -143,10 +116,10 @@ export async function POST(req: NextRequest) {
   }
 
   writeTeams(tenantId, teams);
-  const provisioned = syncMobileRolesAndAccounts(tenantId, tenantCode, members);
+  const roleAssignments = syncMobileRolesAndAccounts(tenantId, members);
 
   return NextResponse.json(
-    { ...team, mobile_provisioned: provisioned },
+    { ...team, mobile_role_assignments: roleAssignments },
     { status: existingIdx >= 0 ? 200 : 201 }
   );
 }

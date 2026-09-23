@@ -57,7 +57,7 @@ interface Tenant {
 
 interface CreatedResult {
   tenant: { id: string; code: string; name: string };
-  admin:  { username: string; temp_password: string; email: string };
+  admin:  { username: string; activation_link: string; email: string };
 }
 
 // ── مكون نسخ ────────────────────────────────────────────────────────────────
@@ -252,9 +252,9 @@ export default function InstitutionsPage() {
                 </div>
               </div>
               <div className="space-y-2 mb-6">
-                <p className="text-xs text-slate-400 mb-3">بيانات دخول المدير المؤسسي — احتفظ بها في مكان آمن:</p>
+                <p className="text-xs text-slate-400 mb-3">أرسل رابط التفعيل للمدير المؤسسي ليحدد كلمة مروره:</p>
                 <CredRow label="اسم المستخدم" value={result.admin.username} />
-                <CredRow label="كلمة المرور المؤقتة" value={result.admin.temp_password} />
+                <CredRow label="رابط التفعيل" value={result.admin.activation_link} />
                 <CredRow label="البريد الإلكتروني" value={result.admin.email} />
                 <CredRow label="رمز المؤسسة" value={result.tenant.code} />
               </div>

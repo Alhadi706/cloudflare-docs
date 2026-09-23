@@ -4,6 +4,7 @@ import { canAccessRoute, getHomeRoute, ROLE_LEVEL } from './lib/rbac';
 import type { UserRole, DepartmentCode } from './lib/user-store';
 import { canAccessPathForScope, getDefaultRouteForScope, normalizeAppScope } from './lib/appScope';
 import { verifyAuthTokenEdge } from './lib/auth-tokens';
+import type { AuthTokenClaims } from './lib/auth-tokens';
 
 /**
  * Auth middleware — enforces the routing model:
@@ -42,6 +43,7 @@ const PUBLIC_API_PATHS = [
   '/api/onboarding/tenant-request', // new org registration form (POST)
   '/api/v1/satellite/',       // satellite intelligence APIs (fire, thermal, scenes, etc.)
   '/api/v1/gis/',             // GIS data APIs (buildings, parcels, etc.)
+  '/api/v1/pic/',             // Project Intelligence Center APIs
 ];
 
 function isPublicApiPath(pathname: string): boolean {
@@ -73,24 +75,32 @@ function requiresApiAuth(pathname: string): boolean {
  * cookie (itself only ever set by /api/auth/session after signature
  * verification) — never from anything the browser can freely set.
  */
-async function buildCookieVerifiedHeaders(request: NextRequest): Promise<Headers | null> {
-  const sessionToken = request.cookies.get('auth_session')?.value?.trim() ?? '';
-  if (!sessionToken || sessionToken === '1' || sessionToken === 'true') return null;
-
-  const claims = await verifyAuthTokenEdge(sessionToken);
-  if (!claims?.tenant_id || !claims.role) return null;
-
+function headersFromVerifiedClaims(request: NextRequest, claims: AuthTokenClaims): Headers | null {
+  const tenantId = String(claims.tenant_id ?? '').trim();
+  if (!tenantId) return null;
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-verified-tenant-id', String(claims.tenant_id));
-  requestHeaders.set('x-verified-tenant-code', String(claims.tenant_code ?? ''));
-  requestHeaders.set('x-verified-role', String(claims.role));
-  requestHeaders.set('x-verified-dept-code', String(claims.department_code ?? ''));
-  requestHeaders.set('x-verified-email', String(claims.email ?? ''));
-  requestHeaders.set('x-verified-full-name', String(claims.full_name ?? ''));
-  requestHeaders.set('x-verified-employee-no', String(claims.employee_no ?? ''));
-  requestHeaders.set('x-verified-section-id', String(claims.section_id ?? ''));
-  requestHeaders.set('x-verified-section-code', String(claims.section_code ?? ''));
+  const activeModules = Array.isArray(claims.active_modules)
+    ? claims.active_modules.filter((value): value is string => typeof value === 'string').join(',')
+    : String(claims.active_modules ?? '');
+  requestHeaders.set('x-verified-user-id',        String(claims.user_id          ?? claims.id ?? ''));
+  requestHeaders.set('x-verified-tenant-id',      tenantId);
+  requestHeaders.set('x-verified-tenant-code',    String(claims.tenant_code      ?? ''));
+  requestHeaders.set('x-verified-employee-no',    String(claims.employee_no      ?? ''));
+  requestHeaders.set('x-verified-full-name',      String(claims.full_name        ?? ''));
+  requestHeaders.set('x-verified-email',          String(claims.email            ?? ''));
+  requestHeaders.set('x-verified-role',           String(claims.role             ?? ''));
+  requestHeaders.set('x-verified-dept-code',      String(claims.department_code  ?? ''));
+  requestHeaders.set('x-verified-section-id',     String(claims.section_id       ?? ''));
+  requestHeaders.set('x-verified-section-code',   String(claims.section_code     ?? ''));
+  requestHeaders.set('x-verified-active-modules', activeModules);
   return requestHeaders;
+}
+
+async function buildCookieVerifiedHeaders(request: NextRequest): Promise<Headers | null> {
+  const token = request.cookies.get('auth_session')?.value?.trim() ?? '';
+  if (!token) return null;
+  const claims = await verifyAuthTokenEdge(token);
+  return claims ? headersFromVerifiedClaims(request, claims) : null;
 }
 
 /**
@@ -112,28 +122,12 @@ async function buildVerifiedHeaders(request: NextRequest): Promise<Headers | nul
 
   const token = authHeader.slice(7).trim();
   const claims = await verifyAuthTokenEdge(token);
-  if (!claims || !claims.tenant_id) return null;
-
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-verified-tenant-id',   String(claims.tenant_id        ?? ''));
-  requestHeaders.set('x-verified-tenant-code',  String(claims.tenant_code      ?? ''));
-  requestHeaders.set('x-verified-employee-no',  String(claims.employee_no      ?? ''));
-  requestHeaders.set('x-verified-full-name',    String(claims.full_name        ?? ''));
-  requestHeaders.set('x-verified-email',        String(claims.email            ?? ''));
-  requestHeaders.set('x-verified-role',         String(claims.role             ?? ''));
-  requestHeaders.set('x-verified-dept-code',    String(claims.department_code  ?? ''));
-  requestHeaders.set('x-verified-section-id',   String(claims.section_id       ?? ''));
-  requestHeaders.set('x-verified-section-code',  String(claims.section_code     ?? ''));
-
-  return requestHeaders;
+  return claims ? headersFromVerifiedClaims(request, claims) : null;
 }
 
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const enrichedHeaders = await buildVerifiedHeaders(request);
-  const cookieVerifiedHeaders = enrichedHeaders ? null : await buildCookieVerifiedHeaders(request);
-  const isAuthenticated = Boolean(enrichedHeaders || cookieVerifiedHeaders);
 
   // Always start from the login/entry shell instead of install marketing page.
   if (pathname === '/') {
@@ -178,6 +172,13 @@ export async function middleware(request: NextRequest) {
   // Route handlers read these headers for tenant/employee context.
   // buildVerifiedHeaders() fully verifies the HMAC signature (Phase 0 fix) —
   // headers are only set from a cryptographically verified token.
+  const authHeader = request.headers.get('authorization') ?? '';
+  const hasBearerToken = authHeader.startsWith('Bearer ');
+  const enrichedHeaders = await buildVerifiedHeaders(request);
+  const cookieVerifiedHeaders = hasBearerToken ? null : await buildCookieVerifiedHeaders(request);
+  const trustedHeaders = enrichedHeaders ?? cookieVerifiedHeaders;
+  const isAuthenticated = Boolean(cookieVerifiedHeaders);
+
   const withDashboardNoStore = (res: NextResponse) => {
     if (pathname === '/' || pathname === '/entry' || pathname.startsWith('/dashboard')) {
       // Prevent stale app-shell HTML from being cached by proxies/CDNs.
@@ -203,12 +204,7 @@ export async function middleware(request: NextRequest) {
   // We do a lightweight presence check here (JWT verification happens in each
   // route handler). This prevents completely unauthenticated access.
   if (requiresApiAuth(pathname)) {
-    const authHeader = request.headers.get('authorization') ?? '';
-    const hasBearerToken = authHeader.startsWith('Bearer ') && authHeader.length > 10;
-    // Also accept cookie-based session for same-origin browser requests
-    const hasCookieSession = Boolean(cookieVerifiedHeaders);
-
-    if (!hasBearerToken && !hasCookieSession) {
+    if (!trustedHeaders) {
       return NextResponse.json(
         { detail: 'غير مصرح — يرجى تسجيل الدخول', code: 'unauthorized' },
         { status: 401 }
@@ -266,23 +262,12 @@ export async function middleware(request: NextRequest) {
   // Pass the enriched request (with x-verified-* headers) to the route handler.
   // Prefer Bearer-derived headers; fall back to cookie-derived headers for
   // same-origin browser sessions that don't carry a Bearer token.
-  const headersToForward = enrichedHeaders ?? cookieVerifiedHeaders;
-  if (headersToForward) {
+  if (trustedHeaders) {
     return withDashboardNoStore(
-      NextResponse.next({ request: { headers: headersToForward } })
+      NextResponse.next({ request: { headers: trustedHeaders } })
     );
   }
-
-  // Never allow a client to impersonate middleware-derived identity headers.
-  // This matters especially for intentionally public API paths, which do not
-  // pass through the API authentication gate above.
-  const sanitizedHeaders = new Headers(request.headers);
-  for (const header of Array.from(sanitizedHeaders.keys())) {
-    if (header.startsWith('x-verified-')) sanitizedHeaders.delete(header);
-  }
-  return withDashboardNoStore(
-    NextResponse.next({ request: { headers: sanitizedHeaders } })
-  );
+  return withDashboardNoStore(NextResponse.next());
 }
 
 export const config = {

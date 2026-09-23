@@ -47,6 +47,7 @@ interface AdminStats {
 
 export default function MaintenanceHubPage() {
   const [adminStats, setAdminStats] = useState<AdminStats | null>(null);
+  const [unstyledMode, setUnstyledMode] = useState(false);
 
   useEffect(() => {
     fetch(`${API_BASE}/maintenance/stats`, { headers: getHeaders() })
@@ -61,9 +62,31 @@ export default function MaintenanceHubPage() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    try {
+      const probe = document.createElement('div');
+      probe.className = 'hidden';
+      probe.style.position = 'absolute';
+      probe.style.pointerEvents = 'none';
+      probe.style.visibility = 'hidden';
+      document.body.appendChild(probe);
+      const hiddenWorks = window.getComputedStyle(probe).display === 'none';
+      document.body.removeChild(probe);
+      setUnstyledMode(!hiddenWorks);
+    } catch {
+      setUnstyledMode(true);
+    }
+  }, []);
+
   return (
-    <div className="h-full bg-slate-950 text-slate-100 overflow-hidden flex flex-col" dir="rtl">
-      <div className="flex-1 min-h-0 flex flex-col max-w-5xl mx-auto w-full px-4 py-4 gap-4">
+    <>
+      <div
+        className="h-full bg-slate-950 text-slate-100 overflow-hidden flex flex-col"
+        dir="rtl"
+        data-maintenance-hub="1"
+        data-unstyled={unstyledMode ? '1' : '0'}
+      >
+        <div className="flex-1 min-h-0 flex flex-col max-w-5xl mx-auto w-full px-4 py-4 gap-4">
 
         {/* Header */}
         <div className="flex items-center justify-between shrink-0">
@@ -158,7 +181,7 @@ export default function MaintenanceHubPage() {
 
           {/* ── الدعم الفني + منصة التحليل الفني ── */}
           <div className="bg-slate-900 border border-emerald-500/30 rounded-2xl overflow-hidden flex flex-col hover:border-emerald-500/50 transition-all">
-            <Link href="/dashboard/admin-gateway/maintenance/admin" className="group flex-1 flex flex-col p-5 hover:bg-slate-800/50 transition-all">
+            <Link href="/dashboard/admin-gateway/maintenance/technical" className="group flex-1 flex flex-col p-5 hover:bg-slate-800/50 transition-all">
               <div className="flex items-center gap-3 mb-3">
                 <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center shrink-0">
                   <Cpu className="w-5 h-5 text-emerald-400" />
@@ -168,15 +191,15 @@ export default function MaintenanceHubPage() {
                   <p className="text-emerald-400/70 text-xs">Technical Support</p>
                 </div>
               </div>
-              <p className="text-slate-400 text-xs mb-3 leading-relaxed">تقديم الدعم الفني للوحدات، المراسلات التقنية، التقارير، وأذونات الخروج.</p>
+              <p className="text-slate-400 text-xs mb-3 leading-relaxed">مركز دعم فني متكامل مرتبط بأوامر الصيانة والفرق الميدانية مع تعليقات فنية مباشرة على كل أمر.</p>
               <div className="grid grid-cols-3 gap-1.5 flex-1">
                 {[
-                  { icon: <Inbox className="w-3 h-3" />,     label: 'مراسلات واردة' },
-                  { icon: <Send className="w-3 h-3" />,       label: 'مراسلات صادرة' },
                   { icon: <Wrench className="w-3 h-3" />,     label: 'طلبات الدعم' },
-                  { icon: <FileText className="w-3 h-3" />,   label: 'التقارير الدورية' },
-                  { icon: <Shield className="w-3 h-3" />,     label: 'أذونات الخروج' },
-                  { icon: <Sparkles className="w-3 h-3" />,   label: 'متابعة المراسلات' },
+                  { icon: <Users className="w-3 h-3" />,      label: 'تنسيق الفرق' },
+                  { icon: <Activity className="w-3 h-3" />,   label: 'متابعة التنفيذ' },
+                  { icon: <Send className="w-3 h-3" />,       label: 'ردود فنية' },
+                  { icon: <FileText className="w-3 h-3" />,   label: 'تعليقات على الأوامر' },
+                  { icon: <Shield className="w-3 h-3" />,     label: 'تصعيد مخاطر SLA' },
                 ].map((f) => (
                   <div key={f.label} className="flex items-center gap-1.5 text-slate-400 text-[11px]">
                     <span className="text-emerald-400 shrink-0">{f.icon}</span>{f.label}
@@ -191,7 +214,7 @@ export default function MaintenanceHubPage() {
                 </div>
               )}
               <div className="pt-3 border-t border-slate-800 mt-3">
-                <span className="text-emerald-400 font-semibold text-xs flex items-center gap-1">فتح الدعم الفني <span className="group-hover:translate-x-[-3px] transition-transform inline-block">←</span></span>
+                <span className="text-emerald-400 font-semibold text-xs flex items-center gap-1">فتح مركز الدعم الفني <span className="group-hover:translate-x-[-3px] transition-transform inline-block">←</span></span>
               </div>
             </Link>
             <Link href="/dashboard/admin-gateway/maintenance/fault-analysis" className="group border-t border-slate-700/60 px-5 py-2.5 hover:bg-red-950/20 transition-all flex items-center justify-between">
@@ -299,7 +322,65 @@ export default function MaintenanceHubPage() {
           </div>
         </div>
 
+        </div>
       </div>
-    </div>
+
+      <style jsx global>{`
+        [data-maintenance-hub='1'][data-unstyled='1'] {
+          min-height: 100vh;
+          background: #020617;
+          color: #e2e8f0;
+          overflow-y: auto;
+          font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+        }
+
+        [data-maintenance-hub='1'][data-unstyled='1'] > div {
+          max-width: 1200px;
+          margin: 0 auto;
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        [data-maintenance-hub='1'][data-unstyled='1'] a {
+          color: #93c5fd;
+          text-decoration: none;
+        }
+
+        [data-maintenance-hub='1'][data-unstyled='1'] h1,
+        [data-maintenance-hub='1'][data-unstyled='1'] h2 {
+          color: #f8fafc;
+          margin: 0;
+        }
+
+        [data-maintenance-hub='1'][data-unstyled='1'] p {
+          color: #94a3b8;
+          margin: 0;
+        }
+
+        [data-maintenance-hub='1'][data-unstyled='1'] > div > div:nth-of-type(2) {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+          min-height: 0;
+        }
+
+        [data-maintenance-hub='1'][data-unstyled='1'] > div > div:nth-of-type(2) > div,
+        [data-maintenance-hub='1'][data-unstyled='1'] > div > div:nth-of-type(3),
+        [data-maintenance-hub='1'][data-unstyled='1'] > div > div:nth-of-type(4) {
+          background: #0f172a;
+          border: 1px solid #334155;
+          border-radius: 14px;
+          padding: 12px;
+        }
+
+        @media (max-width: 980px) {
+          [data-maintenance-hub='1'][data-unstyled='1'] > div > div:nth-of-type(2) {
+            grid-template-columns: 1fr;
+          }
+        }
+      `}</style>
+    </>
   );
 }

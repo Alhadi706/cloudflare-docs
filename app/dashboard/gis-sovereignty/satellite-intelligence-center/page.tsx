@@ -1,6 +1,11 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { GisErrorBoundary } from '../components/GisErrorBoundary';
-import SatelliteIntelLegacyShell from './components/SatelliteIntelLegacyShell';
+
+const SatelliteIntelLegacyShell = dynamic(
+  () => import('./components/SatelliteIntelLegacyShell'),
+  { ssr: false }
+);
 
 export default function SatelliteIntelligenceCenterPage() {
   return (

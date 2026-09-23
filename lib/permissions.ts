@@ -18,8 +18,10 @@
 
 export type Permission =
   // User management
+  | 'user.directory.view'   // list identity users within the caller's trusted scope
   | 'user.invite'           // invite new users to the organisation
   | 'user.review'           // approve / reject mobile access requests
+  | 'employee.directory.view' // read business employee records
 
   // Tenant management (founder only)
   | 'tenant.approve'        // approve a new organisation's onboarding
@@ -82,6 +84,8 @@ export interface PermissionProvider {
 
 type UserRole = 'founder' | 'admin' | 'dept_manager' | 'section_manager' | 'supervisor' | 'employee' | 'member' | 'corrosion_field';
 
+const IT_ADMIN_PERMISSIONS = new Set<Permission>(['user.directory.view', 'user.invite', 'user.review', 'tenant.manage']);
+
 const ROLE_PERMISSIONS: Record<UserRole, Permission[] | '*'> = {
   // ── Platform-level roles ─────────────────────────────────────────────────
   founder: '*',
@@ -90,8 +94,10 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[] | '*'> = {
   // ── Organisation-level roles ─────────────────────────────────────────────
   // Dept-domain gating (via PERMISSION_DOMAIN_DEPTS) narrows these at runtime.
   dept_manager: [
+    'user.directory.view',
     'user.invite',
     'user.review',
+    'employee.directory.view',
     'workorder.view', 'workorder.create', 'workorder.approve',
     'corrosion.view', 'corrosion.write',  'corrosion.approve',
     'gis.view',       'gis.write',
@@ -101,6 +107,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[] | '*'> = {
   ],
 
   section_manager: [
+    'user.directory.view',
     'workorder.view', 'workorder.create', 'workorder.approve',
     'corrosion.view', 'corrosion.write',
     'gis.view',       'gis.write',
@@ -110,6 +117,7 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[] | '*'> = {
   ],
 
   supervisor: [
+    'user.directory.view',
     'workorder.view', 'workorder.create',
     'corrosion.view', 'corrosion.write',
     'gis.view',
@@ -118,17 +126,19 @@ const ROLE_PERMISSIONS: Record<UserRole, Permission[] | '*'> = {
   ],
 
   employee: [
+    'user.directory.view',
     'workorder.view',
     'corrosion.view',
     'gis.view',
     'reports.view',
   ],
 
-  member: ['reports.view'],
+  member: ['user.directory.view', 'reports.view'],
 
   // ── Mobile field roles ──────────────────────────────────────────────
   // Employees assigned to corrosion field teams from the dashboard.
   corrosion_field: [
+    'user.directory.view',
     'workorder.view',
     'corrosion.view',
     'reports.view',
@@ -167,6 +177,10 @@ export function hasPermission(
   permission: Permission,
   deptCode?: string | null,
 ): boolean {
+  if (role === 'admin' && deptCode === 'IT') {
+    return IT_ADMIN_PERMISSIONS.has(permission);
+  }
+
   const grants = permissionProvider.getPermissions(role);
   if (grants === '*') return true;
   if (!grants.has(permission)) return false;
@@ -187,6 +201,8 @@ export function hasPermission(
  * Platform roles (founder/admin) always bypass this check.
  */
 export const PERMISSION_DOMAIN_DEPTS: Partial<Record<Permission, string[]>> = {
+  'employee.directory.view': ['HR', 'ADMIN'],
+
   // Corrosion operations — only corrosion + maintenance depts
   'corrosion.write':   ['CORR', 'MAINT'],
   'corrosion.approve': ['CORR', 'MAINT'],

@@ -3,7 +3,6 @@ import path from 'path';
 import crypto from 'crypto';
 import { normalizeAppScope, type InstalledAppScope } from '@/lib/appScope';
 import { generateTenantActivationCode } from '@/lib/tenant-activation';
-import type { TenantProvisioningPackage } from '@/lib/central-provisioning';
 
 export type TenantStatus = 'active' | 'suspended';
 export type TenantRequestStatus = 'pending' | 'approved' | 'rejected';
@@ -39,7 +38,6 @@ export interface TenantOnboardingRequest {
 	review_notes?: string;
 	tenant_id?: string;
 	activation_code?: string;
-	provisioning_package?: TenantProvisioningPackage;
 }
 
 export interface SubmitTenantRequestInput {
@@ -349,22 +347,6 @@ export function approveTenantRequest(
 	writeRequests(requests);
 
 	return { request: requests[idx], tenant };
-}
-
-export function attachProvisioningPackageToRequest(
-	id: string,
-	provisioningPackage: TenantProvisioningPackage
-): TenantOnboardingRequest {
-	const requests = readRequests();
-	const idx = requests.findIndex((r) => r.id === id);
-	if (idx < 0) throw new Error('request_not_found');
-
-	requests[idx] = {
-		...requests[idx],
-		provisioning_package: provisioningPackage,
-	};
-	writeRequests(requests);
-	return requests[idx];
 }
 
 export function deleteTenantRequest(id: string): void {

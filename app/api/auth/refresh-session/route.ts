@@ -9,12 +9,29 @@
  * Returns: Updated session data with new role, department_code, home_route, etc.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-import { verifyAuthToken } from '@/lib/auth-tokens';
-import { findByUsername, findByEmail } from '@/lib/user-store';
+import { makeAuthToken, verifyAuthToken } from '@/lib/auth-tokens';
+import { pgPool } from '@/lib/db-pg';
 import { getHomeRoute } from '@/lib/rbac';
 import type { UserRole, DepartmentCode } from '@/lib/user-store';
+
+interface RefreshUserRow {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  full_name: string | null;
+  must_change_password: boolean | null;
+  tenant_id: string | null;
+  tenant_code: string | null;
+  organization_name: string | null;
+  department_code: string | null;
+  section_id: string | null;
+  section_code: string | null;
+  is_founder: boolean | null;
+  onboarding_complete: boolean | null;
+}
+
+const SAFE_REFRESH_ERROR = 'الجلسة منتهية الصلاحية أو غير صالحة';
 
 export async function POST(req: NextRequest) {
   // Get token from Authorization header
@@ -37,67 +54,70 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Find user
-  const user = findByEmail(decoded.email) ?? findByUsername(decoded.email);
-  if (!user) {
+  const tenantId = typeof decoded.tenant_id === 'string' ? decoded.tenant_id : '';
+  const tenantCode = typeof decoded.tenant_code === 'string' ? decoded.tenant_code.toLowerCase() : '';
+  if (!tenantId || !tenantCode) {
     return NextResponse.json(
-      { detail: 'المستخدم غير موجود' },
-      { status: 404 }
+      { detail: SAFE_REFRESH_ERROR },
+      { status: 401 }
     );
   }
 
-  // Check for updated org role assignment
-  let effectiveDeptCode = user.department_code as string | undefined;
-  let effectiveRole = user.role as UserRole;
-
-  // Look in org-roles.json for the latest assignment
-  try {
-    const orgRolesFile = path.join(process.cwd(), '.data', 'org-roles.json');
-    if (fs.existsSync(orgRolesFile)) {
-      const orgRoles: Array<{
-        employee_no: string;
-        org_role: string;
-        department_code: string;
-      }> = JSON.parse(fs.readFileSync(orgRolesFile, 'utf8')).roles ?? [];
-
-      // Try to match by username, email, or employee number
-      const uname = (user.username || decoded.email || '').toLowerCase();
-      const derivedEmpNo = uname.startsWith('emp.')
-        ? uname.split('.').slice(2).join('.')
-        : uname;
-
-      // Also try to extract from email (e.g., hadi.maint@dsf.local -> hadi.maint)
-      const emailPrefix = uname.includes('@') ? uname.split('@')[0] : uname;
-
-      const orgMatch = orgRoles.find(r =>
-        r.employee_no === uname ||
-        r.employee_no === derivedEmpNo ||
-        r.employee_no === emailPrefix
-      );
-
-      if (orgMatch) {
-        effectiveDeptCode = orgMatch.department_code;
-        if (
-          orgMatch.org_role === 'dept_manager' ||
-          orgMatch.org_role === 'section_manager' ||
-          orgMatch.org_role === 'supervisor'
-        ) {
-          effectiveRole = orgMatch.org_role as UserRole;
-        }
-      }
-    }
-  } catch {
-    // Non-blocking: continue with current values
+  const tenantResult = await pgPool.query<{ id: string; code: string; status: string }>(
+    'SELECT id, code, status FROM auth_tenants WHERE id = $1 AND LOWER(code) = $2 LIMIT 1',
+    [tenantId, tenantCode],
+  );
+  if (tenantResult.rows[0]?.status !== 'active') {
+    return NextResponse.json(
+      { detail: SAFE_REFRESH_ERROR },
+      { status: 401 }
+    );
   }
 
-  // Compute home route based on new role and department
+  const userResult = await pgPool.query<RefreshUserRow>(
+    `SELECT id, email, role, status, full_name, must_change_password,
+            tenant_id, tenant_code, organization_name, department_code,
+            section_id, section_code, is_founder, onboarding_complete
+     FROM auth_users
+     WHERE LOWER(email) = $1 AND tenant_id = $2
+     LIMIT 1`,
+    [decoded.email.toLowerCase(), tenantId],
+  );
+  const user = userResult.rows[0] ?? null;
+  if (!user || user.status !== 'verified' || user.must_change_password) {
+    return NextResponse.json(
+      { detail: SAFE_REFRESH_ERROR },
+      { status: 401 }
+    );
+  }
+
+  const effectiveRole = user.role as UserRole;
+  const effectiveDeptCode = user.department_code;
+  const needsBootstrap =
+    !user.onboarding_complete &&
+    (user.role === 'founder' || user.role === 'admin' || !!user.is_founder);
   const homeRoute = getHomeRoute(
     effectiveRole,
-    effectiveDeptCode as DepartmentCode | undefined
+    effectiveDeptCode as DepartmentCode | null
   );
+  const token = makeAuthToken(user.email, user.role, {
+    full_name:            user.full_name,
+    tenant_id:            user.tenant_id,
+    tenant_code:          user.tenant_code,
+    organization_name:    user.organization_name,
+    department_code:      user.department_code,
+    section_id:           user.section_id,
+    section_code:         user.section_code,
+    is_founder:           user.is_founder,
+    must_change_password: false,
+    needs_bootstrap:      needsBootstrap,
+    login_method:         'credentials',
+  });
+  const claims = verifyAuthToken(token);
 
   return NextResponse.json({
     ok: true,
+    token,
     email: user.email,
     full_name: user.full_name,
     role: effectiveRole,
@@ -105,8 +125,13 @@ export async function POST(req: NextRequest) {
     home_route: homeRoute,
     tenant_id: user.tenant_id,
     tenant_code: user.tenant_code,
-    message: effectiveRole !== user.role || effectiveDeptCode !== user.department_code
-      ? `✓ تم تحديث الجلسة بنجاح. أنت الآن: ${effectiveRole}`
-      : 'الجلسة محدثة (لم تتغير البيانات)',
+    section_id: user.section_id,
+    section_code: user.section_code,
+    is_founder: !!user.is_founder,
+    must_change_password: false,
+    needs_bootstrap: needsBootstrap,
+    token_version: claims?.token_version ?? null,
+    exp: claims?.exp ?? null,
+    message: 'الجلسة محدثة',
   });
 }

@@ -10,15 +10,22 @@ import path from 'path';
 
 const ORG_ROLES_FILE = path.join(process.cwd(), '.data', 'org-roles.json');
 
-function readOrgRoles(): any[] {
+function readOrgRoles(tenantId: string): any[] {
   try {
     if (!fs.existsSync(ORG_ROLES_FILE)) return [];
-    return JSON.parse(fs.readFileSync(ORG_ROLES_FILE, 'utf8')).roles ?? [];
+    const roles = JSON.parse(fs.readFileSync(ORG_ROLES_FILE, 'utf8')).roles ?? [];
+    return roles.filter((role: any) => role.tenant_id === tenantId);
   } catch { return []; }
 }
 
 export async function GET(req: NextRequest) {
-  const auth = authorize(req, 'user.review');
+  const auth = authorize(req, 'employee.directory.view', {
+    dataScope: {
+      tenantId: req.nextUrl.searchParams.get('tenant_id'),
+      departmentCode: req.nextUrl.searchParams.get('department_code'),
+      sectionId: req.nextUrl.searchParams.get('section_id'),
+    },
+  });
   if (auth instanceof NextResponse) return auth;
 
   const DB_CONFIG = {
@@ -39,10 +46,11 @@ export async function GET(req: NextRequest) {
                (e.first_name_ar || ' ' || COALESCE(e.last_name_ar,'')) AS name_ar,
                NULL::text AS email, NULL::text AS phone, NULL::text AS position_title
         FROM hr_core.employees e
-        WHERE e.employee_number IS NOT NULL AND e.employee_number != ''
+        WHERE e.tenant_id = $1
+          AND e.employee_number IS NOT NULL AND e.employee_number != ''
         ORDER BY e.employee_number
         LIMIT 500
-      `);
+      `, [auth.tenantId]);
       dbEmployees = res.rows;
     } finally { await pool.end(); }
   } catch { /* fallback to mobile users */ }
@@ -72,7 +80,7 @@ export async function GET(req: NextRequest) {
   const allEmployees = [...dbEmployees, ...uniqueMobile];
 
   // Attach current org roles
-  const orgRoles = readOrgRoles();
+  const orgRoles = readOrgRoles(auth.tenantId);
   const employees = allEmployees.map((emp: any) => {
     const roles = orgRoles.filter((r: any) => r.employee_no === emp.employee_no);
     return {

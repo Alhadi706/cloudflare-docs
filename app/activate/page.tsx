@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { applyServerSession } from '@/lib/client-auth-session';
 import { canAccessPathForScope } from '@/lib/appScope';
 
-type PageStatus = 'loading' | 'success' | 'already_verified' | 'error';
+type PageStatus = 'loading' | 'form' | 'success' | 'already_verified' | 'error';
 
 function ActivateContent() {
   const params             = useSearchParams();
@@ -15,6 +15,9 @@ function ActivateContent() {
   const [message, setMessage] = useState('');
   const [isFounder, setIsFounder] = useState(false);
   const [fullName,  setFullName]  = useState('');
+  const [password,  setPassword]  = useState('');
+  const [confirm,   setConfirm]   = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     const token = params.get('token');
@@ -23,11 +26,33 @@ function ActivateContent() {
       setStatus('error');
       return;
     }
+    setStatus('form');
+  }, [params]);
 
+  const activate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = params.get('token');
+    if (!token) {
+      setMessage('رابط التفعيل غير مكتمل أو مفقود.');
+      setStatus('error');
+      return;
+    }
+    if (password.length < 8) {
+      setMessage('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+      setStatus('error');
+      return;
+    }
+    if (password !== confirm) {
+      setMessage('تأكيد كلمة المرور غير مطابق.');
+      setStatus('error');
+      return;
+    }
+
+    setSubmitting(true);
     fetch('/api/auth/activate', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ token }),
+      body:    JSON.stringify({ token, password }),
     })
       .then(async res => {
         const data = await res.json();
@@ -81,9 +106,11 @@ function ActivateContent() {
       .catch(() => {
         setMessage('خطأ في الاتصال بالخادم. تحقق من اتصالك وأعد المحاولة.');
         setStatus('error');
+      })
+      .finally(() => {
+        setSubmitting(false);
       });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  };
 
   return (
     <div
@@ -128,6 +155,46 @@ function ActivateContent() {
               <p className="text-slate-400 text-sm mt-1">لحظة من فضلك</p>
             </div>
           </div>
+        )}
+
+        {status === 'form' && (
+          <form onSubmit={activate} className="space-y-5 text-right">
+            <div className="text-center">
+              <p className="text-white font-bold text-2xl">تفعيل الحساب</p>
+              <p className="text-slate-400 text-sm mt-2">حدد كلمة مرورك لإكمال الدخول.</p>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">كلمة المرور</label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400"
+                  minLength={8}
+                  autoComplete="new-password"
+                />
+              </div>
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">تأكيد كلمة المرور</label>
+                <input
+                  type="password"
+                  value={confirm}
+                  onChange={e => setConfirm(e.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-white outline-none focus:border-cyan-400"
+                  minLength={8}
+                  autoComplete="new-password"
+                />
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:opacity-50"
+            >
+              {submitting ? 'جاري التفعيل…' : 'تفعيل الحساب'}
+            </button>
+          </form>
         )}
 
         {/* ── Success ── */}
@@ -179,6 +246,14 @@ function ActivateContent() {
               <p className="text-white font-bold text-xl">تعذّر التفعيل</p>
               <p className="text-slate-400 text-sm mt-2 leading-relaxed">{message}</p>
             </div>
+            {message.includes('كلمة المرور') && (
+              <button
+                onClick={() => setStatus('form')}
+                className="mt-2 bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-medium transition-colors text-sm"
+              >
+                تعديل كلمة المرور
+              </button>
+            )}
             <a
               href="/entry"
               className="mt-2 bg-slate-700 hover:bg-slate-600 text-white px-6 py-2.5 rounded-xl font-medium transition-colors text-sm"

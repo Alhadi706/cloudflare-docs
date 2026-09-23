@@ -6,6 +6,7 @@
 import fs     from 'fs';
 import path   from 'path';
 import crypto from 'crypto';
+import { generateActivationToken } from './auth-tokens';
 
 export type UserStatus = 'pending_verification' | 'verified' | 'suspended' | 'invited';
 
@@ -204,13 +205,6 @@ export function generateUsername(fullName: string, deptCode: string, existingUse
   return candidate;
 }
 
-export function generateTempPassword(length = 12): string {
-  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  return Array.from(crypto.randomBytes(length))
-    .map(b => chars[b % chars.length])
-    .join('');
-}
-
 /** Generate a unique section access code with the given prefix, avoiding conflicts. */
 export function generateSectionCode(prefix: string, existingCodes: string[]): string {
   const safePrefix = prefix.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase() || 'SEC';
@@ -269,19 +263,21 @@ export interface InviteUserInput {
 export interface InviteUserResult {
   user:          SovereignUser;
   username:      string;
-  temp_password: string;
+  activation_token: string;
+  token_expires: number;
 }
 
 export function inviteUser(input: InviteUserInput): InviteUserResult {
   const users    = readAll();
   const existing = users.map(u => u.username).filter(Boolean) as string[];
 
-  const username     = generateUsername(input.full_name, input.department_code, existing);
-  const temp_password = generateTempPassword();
-  const { hash, salt } = hashPassword(temp_password);
+  const id            = crypto.randomUUID();
+  const username      = generateUsername(input.full_name, input.department_code, existing);
+  const token_expires = Date.now() + 24 * 60 * 60 * 1000;
+  const activation_token = generateActivationToken(input.email.toLowerCase().trim(), id);
 
   const user: SovereignUser = {
-    id:               crypto.randomUUID(),
+    id,
     full_name:        input.full_name,
     email:            input.email.toLowerCase().trim(),
     tenant_id:        input.tenant_id,
@@ -296,14 +292,12 @@ export function inviteUser(input: InviteUserInput): InviteUserResult {
     invited_by:       input.invited_by,
     job_title:        input.job_title,
     username,
-    hashed_password:  hash,
-    password_salt:    salt,
     must_change_password: true,
     // Unused OTP fields — set defaults
-    activation_token: '',
+    activation_token,
     activation_otp:   '',
     otp_expires:      0,
-    token_expires:    0,
+    token_expires,
     otp_attempts:     0,
     resend_count:     0,
     last_resend:      0,
@@ -312,7 +306,7 @@ export function inviteUser(input: InviteUserInput): InviteUserResult {
 
   users.push(user);
   writeAll(users);
-  return { user, username, temp_password };
+  return { user, username, activation_token, token_expires };
 }
 
 export function updateUser(email: string, updates: Partial<SovereignUser>): SovereignUser | null {
@@ -342,7 +336,8 @@ export interface CreateFirstAdminInput {
 export interface CreateFirstAdminResult {
   user:          SovereignUser;
   username:      string;
-  temp_password: string;
+  activation_token: string;
+  token_expires: number;
 }
 
 export interface UpsertEmployeeCredentialInput {
@@ -368,7 +363,6 @@ export function upsertEmployeeCredentialUser(input: UpsertEmployeeCredentialInpu
   );
 
   const resolvedRole: UserRole = input.mobile_role || 'employee';
-
   if (idx >= 0) {
     users[idx] = {
       ...users[idx],
@@ -448,11 +442,12 @@ export function createFirstAdmin(input: CreateFirstAdminInput): CreateFirstAdmin
   const username = emailPrefix.length >= 3
     ? (existingUsernames.includes(emailPrefix) ? generateUsername(emailPrefix, 'admin', existingUsernames) : emailPrefix)
     : generateUsername(input.full_name, 'admin', existingUsernames);
-  const temp_password = generateTempPassword();
-  const { hash, salt } = hashPassword(temp_password);
+  const id = crypto.randomUUID();
+  const token_expires = Date.now() + 24 * 60 * 60 * 1000;
+  const activation_token = generateActivationToken(existingEmail, id);
 
   const user: SovereignUser = {
-    id:               crypto.randomUUID(),
+    id,
     full_name:        input.full_name,
     email:            existingEmail,
     tenant_id:        input.tenant_id,
@@ -465,13 +460,11 @@ export function createFirstAdmin(input: CreateFirstAdminInput): CreateFirstAdmin
     is_first_admin:   true,
     invited_by:       input.invited_by,
     username,
-    hashed_password:  hash,
-    password_salt:    salt,
     must_change_password: true,
-    activation_token: '',
+    activation_token,
     activation_otp:   '',
     otp_expires:      0,
-    token_expires:    0,
+    token_expires,
     otp_attempts:     0,
     resend_count:     0,
     last_resend:      0,
@@ -480,5 +473,5 @@ export function createFirstAdmin(input: CreateFirstAdminInput): CreateFirstAdmin
 
   users.push(user);
   writeAll(users);
-  return { user, username, temp_password };
+  return { user, username, activation_token, token_expires };
 }

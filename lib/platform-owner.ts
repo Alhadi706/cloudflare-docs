@@ -1,11 +1,15 @@
 import type { NextRequest } from 'next/server';
 import { verifyAuthToken } from '@/lib/auth-tokens';
 
-const PLATFORM_OWNER_EMAIL = (process.env.PLATFORM_OWNER_EMAIL || 'admin@system').toLowerCase().trim();
+const PLATFORM_OWNER_EMAIL = (process.env.PLATFORM_OWNER_EMAIL || 'alhadiasd@gmail.com').toLowerCase().trim();
 
 export interface OwnerIdentity {
   email: string;
   role: string;
+}
+
+export function isPlatformOwnerEmail(email: string): boolean {
+  return email.toLowerCase().trim() === PLATFORM_OWNER_EMAIL;
 }
 
 export function resolveOwnerIdentity(req: NextRequest): OwnerIdentity | null {
@@ -18,7 +22,7 @@ export function resolveOwnerIdentity(req: NextRequest): OwnerIdentity | null {
 
   const role = String(decoded.role);
   const email = String(decoded.email).toLowerCase();
-  if (role !== 'super_admin' || email !== PLATFORM_OWNER_EMAIL) {
+  if (role !== 'super_admin' || !isPlatformOwnerEmail(email)) {
     return null;
   }
 

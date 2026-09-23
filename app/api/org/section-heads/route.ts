@@ -16,6 +16,7 @@ import path from 'path';
 const ORG_ROLES_FILE = path.join(process.cwd(), '.data', 'org-roles.json');
 
 type OrgRole = {
+  tenant_id:       string;
   employee_no:     string;
   full_name:       string;
   org_role:        string;    // 'dept_manager' | 'section_manager' | 'supervisor'
@@ -25,11 +26,15 @@ type OrgRole = {
   assigned_at:     string;
 };
 
-function readRoles(): OrgRole[] {
+function readAllRoles(): OrgRole[] {
   try {
     if (!fs.existsSync(ORG_ROLES_FILE)) return [];
     return JSON.parse(fs.readFileSync(ORG_ROLES_FILE, 'utf8')).roles ?? [];
   } catch { return []; }
+}
+
+function readRoles(tenantId: string): OrgRole[] {
+  return readAllRoles().filter((role) => role.tenant_id === tenantId);
 }
 
 function writeRoles(roles: OrgRole[]) {
@@ -73,16 +78,27 @@ async function syncDeptManagerInDB(deptCode: string, employeeNo: string | null) 
 }
 
 export async function GET(req: NextRequest) {
-  const auth = authorize(req, 'user.review');
+  const auth = authorize(req, 'user.review', {
+    dataScope: {
+      tenantId: req.nextUrl.searchParams.get('tenant_id'),
+      departmentCode: req.nextUrl.searchParams.get('department_code'),
+      sectionId: req.nextUrl.searchParams.get('section_id'),
+    },
+  });
   if (auth instanceof NextResponse) return auth;
-  return NextResponse.json({ roles: readRoles() });
+  return NextResponse.json({ roles: readRoles(auth.tenantId) });
 }
 
 export async function POST(req: NextRequest) {
-  const auth = authorize(req, 'user.invite');
-  if (auth instanceof NextResponse) return auth;
-
   const body = await req.json().catch(() => ({}));
+  const auth = authorize(req, 'user.invite', {
+    dataScope: {
+      tenantId: typeof body.tenant_id === 'string' ? body.tenant_id : null,
+      departmentCode: typeof body.department_code === 'string' ? body.department_code : null,
+      sectionId: typeof body.section_id === 'string' ? body.section_id : null,
+    },
+  });
+  if (auth instanceof NextResponse) return auth;
   const action = String(body.action || '').toLowerCase();
 
   // ── Remove role ──────────────────────────────────────────────────────────
@@ -90,9 +106,9 @@ export async function POST(req: NextRequest) {
     const { employee_no, department_code } = body;
     if (!employee_no) return NextResponse.json({ error: 'employee_no مطلوب' }, { status: 400 });
 
-    const roles = readRoles();
+    const roles = readAllRoles();
     const removed = roles.find(r => r.employee_no === employee_no && r.department_code === department_code);
-    const updated = roles.filter(r => !(r.employee_no === employee_no && r.department_code === department_code));
+    const updated = roles.filter(r => !(r.tenant_id === auth.tenantId && r.employee_no === employee_no && r.department_code === department_code));
     writeRoles(updated);
 
     // Remove manager from DB
@@ -126,15 +142,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `org_role يجب أن يكون: ${VALID_ORG_ROLES.join(', ')}` }, { status: 400 });
     }
 
-    const roles = readRoles();
+    const roles = readAllRoles();
 
     // Remove any previous same role in same dept
-    const filtered = roles.filter(r => !(r.org_role === org_role && r.department_code === department_code && r.section_id === (section_id ?? null)));
+    const filtered = roles.filter(r => !(r.tenant_id === auth.tenantId && r.org_role === org_role && r.department_code === department_code && r.section_id === (section_id ?? null)));
 
     // If same employee already has a different role in this dept, remove it too
-    const deduped = filtered.filter(r => !(r.employee_no === employee_no && r.department_code === department_code));
+    const deduped = filtered.filter(r => !(r.tenant_id === auth.tenantId && r.employee_no === employee_no && r.department_code === department_code));
 
     const newRole: OrgRole = {
+      tenant_id:       auth.tenantId,
       employee_no,
       full_name:       full_name || employee_no,
       org_role,
@@ -207,11 +224,12 @@ export async function POST(req: NextRequest) {
     }
 
     const sections = readSections();
-    const existing = sections.find((s: any) => s.code === code.toUpperCase());
+    const existing = sections.find((s: any) => s.tenant_id === auth.tenantId && s.code === code.toUpperCase());
     if (existing) {
       return NextResponse.json({ ok: true, message: 'القسم موجود', id: existing.id, code, name_ar });
     }
     const newSection = {
+      tenant_id: auth.tenantId,
       id: `sect-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,
       code: code.toUpperCase(),
       name_ar, name_en: name_en || name_ar,

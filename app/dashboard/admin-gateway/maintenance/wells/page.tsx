@@ -69,15 +69,108 @@ type WellTab =
   | 'quality' | 'energy' | 'efficiency' | 'faults'
   | 'trends' | 'critical';
 
+function toFiniteNumber(value: unknown): number | null {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function readEngineMetric(value: unknown): number | null {
+  if (value && typeof value === 'object' && 'value' in (value as Record<string, unknown>)) {
+    return toFiniteNumber((value as { value?: unknown }).value);
+  }
+  return toFiniteNumber(value);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildWellsFromScadaSnapshot(snapshot: Record<string, any>): Well[] {
+  const engine1 = snapshot?.e1;
+  const readings: Record<string, any>[] = Array.isArray(engine1?.readings) ? engine1.readings : [];
+  if (readings.length === 0) return [];
+
+  const latest = readings[readings.length - 1] || {};
+  const reportDate = String(snapshot?.reportDate || '').trim();
+
+  const defs: Array<{
+    id: 'EJH' | 'NEJHS' | 'NEJHN';
+    key: 'ejh' | 'nejhS' | 'nejhN';
+    name: string;
+    field: string;
+    zone: string;
+    designProduction: number;
+    pumpDepth: number;
+  }> = [
+    { id: 'EJH', key: 'ejh', name: 'EJH Well Field', field: 'Eastern Jahamah', zone: 'A', designProduction: 820000, pumpDepth: 280 },
+    { id: 'NEJHS', key: 'nejhS', name: 'NEJH-S Well Field', field: 'North Eastern Jahamah South', zone: 'B', designProduction: 200000, pumpDepth: 260 },
+    { id: 'NEJHN', key: 'nejhN', name: 'NEJH-N Well Field', field: 'North Eastern Jahamah North', zone: 'C', designProduction: 145000, pumpDepth: 290 },
+  ];
+
+  return defs
+    .map((def) => {
+      const group = latest?.[def.key] || {};
+      const production = readEngineMetric(group?.wellFieldDailyFlow);
+      if (production === null || production <= 0) return null;
+
+      const series = readings
+        .map((r) => readEngineMetric(r?.[def.key]?.wellFieldDailyFlow))
+        .filter((v): v is number => v !== null && v > 0);
+
+      const base = series.length > 0 ? series[series.length - 1] : production;
+      const trend = base > 0
+        ? series.slice(-31).map((v) => Math.round((v / base) * 100))
+        : [];
+
+      const operatingPumps = readEngineMetric(group?.operatingPumps);
+      const forebayLevel = readEngineMetric(group?.forebayTankLevel);
+      const efficiency = Math.min(110, Math.round((production / def.designProduction) * 100));
+
+      return {
+        id: def.id,
+        name: def.name,
+        field: def.field,
+        zone: def.zone,
+        production,
+        designProduction: def.designProduction,
+        flowRate: Math.round(production / 24),
+        designFlowRate: Math.round(def.designProduction / 24),
+        operatingHours: 24,
+        designHours: 22,
+        waterLevel: forebayLevel ?? 0,
+        designWaterLevel: 2.5,
+        pumpDepth: def.pumpDepth,
+        energyConsumption: operatingPumps !== null ? Math.round(operatingPumps * 420) : 0,
+        designEnergy: operatingPumps !== null ? Math.round(operatingPumps * 380) : 0,
+        tds: 0,
+        tdsLimit: 1000,
+        ph: 0,
+        turbidity: 0,
+        status: efficiency >= 60 ? 'active' : 'critical',
+        efficiency,
+        operationalAge: 0,
+        lastMaintenance: reportDate,
+        faults: [],
+        trend,
+      } satisfies Well;
+    })
+    .filter((well): well is Well => well !== null);
+}
+
 // ─── Real Data Builder ──────────────────────────────────────────────────────
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function buildWellsFromSummary(summary: Record<string,any>): Well[] {
   const w = summary?.wells;
   if (!w) return [];
+
+  const ejhFlow = toFiniteNumber(w.ejh_avg_flow);
+  const nejhsFlow = toFiniteNumber(w.nejhs_avg_flow);
+  const nejhnFlow = toFiniteNumber(w.nejhn_avg_flow);
+  if ((ejhFlow ?? 0) <= 0 && (nejhsFlow ?? 0) <= 0 && (nejhnFlow ?? 0) <= 0) {
+    return [];
+  }
+
   const trendArr: {day_no:number;ejh:number;nejhs:number;nejhn:number}[] = w.trend || [];
-  const ejhBase   = Number(w.ejh_avg_flow)  || 750522;
-  const nejhsBase = Number(w.nejhs_avg_flow) || 171604;
-  const nejhnBase = Number(w.nejhn_avg_flow) || 123391;
+  const ejhBase   = Number(w.ejh_avg_flow) || 1;
+  const nejhsBase = Number(w.nejhs_avg_flow) || 1;
+  const nejhnBase = Number(w.nejhn_avg_flow) || 1;
   const ejhTrend   = trendArr.map(t => Math.round((t.ejh   / (ejhBase  ||1)) * 100));
   const nejhsTrend = trendArr.map(t => Math.round((t.nejhs / (nejhsBase||1)) * 100));
   const nejhnTrend = trendArr.map(t => Math.round((t.nejhn / (nejhnBase||1)) * 100));
@@ -85,53 +178,64 @@ function buildWellsFromSummary(summary: Record<string,any>): Well[] {
   const EJH_DESIGN   = 820000;
   const NEJHS_DESIGN = 200000;
   const NEJHN_DESIGN = 145000;
-  return [
+  const wells = [
     {
       id: 'EJH', name: 'EJH Well Field', field: 'Eastern Jahamah', zone: 'A',
-      production: Number(w.ejh_avg_flow) || 0, designProduction: EJH_DESIGN,
-      flowRate: Math.round((Number(w.ejh_avg_flow)||0)/24), designFlowRate: Math.round(EJH_DESIGN/24),
+      production: Number(w.ejh_avg_flow), designProduction: EJH_DESIGN,
+      flowRate: Math.round((Number(w.ejh_avg_flow))/24), designFlowRate: Math.round(EJH_DESIGN/24),
       operatingHours: 24, designHours: 22,
       waterLevel: Number(w.ejh_avg_tank) || 0, designWaterLevel: 2.5,
       pumpDepth: 280,
-      energyConsumption: Math.round((Number(w.ejh_avg_wells)||170)*420),
-      designEnergy: Math.round((Number(w.ejh_avg_wells)||170)*380),
-      tds: 460, tdsLimit: 1000, ph: 7.3, turbidity: 0.7,
+      energyConsumption: Math.round((Number(w.ejh_avg_wells) || 0)*420),
+      designEnergy: Math.round((Number(w.ejh_avg_wells) || 0)*380),
+      tds: toFiniteNumber(w.ejh_avg_tds) ?? 0,
+      tdsLimit: toFiniteNumber(w.ejh_tds_limit) ?? 1000,
+      ph: toFiniteNumber(w.ejh_avg_ph) ?? 0,
+      turbidity: toFiniteNumber(w.ejh_avg_turbidity) ?? 0,
       status: (eff(Number(w.ejh_avg_flow), EJH_DESIGN) >= 60 ? 'active' : 'critical') as Well['status'],
       efficiency: eff(Number(w.ejh_avg_flow), EJH_DESIGN), operationalAge: 22,
-      lastMaintenance: w.reportDate || '2025-04-01', faults: [],
-      trend: ejhTrend.length > 0 ? ejhTrend : [100,100,100,100,100,100,100],
+      lastMaintenance: String(w.reportDate || ''), faults: [],
+      trend: ejhTrend,
     },
     {
       id: 'NEJHS', name: 'NEJH-S Well Field', field: 'North Eastern Jahamah South', zone: 'B',
-      production: Number(w.nejhs_avg_flow) || 0, designProduction: NEJHS_DESIGN,
-      flowRate: Math.round((Number(w.nejhs_avg_flow)||0)/24), designFlowRate: Math.round(NEJHS_DESIGN/24),
+      production: Number(w.nejhs_avg_flow), designProduction: NEJHS_DESIGN,
+      flowRate: Math.round((Number(w.nejhs_avg_flow))/24), designFlowRate: Math.round(NEJHS_DESIGN/24),
       operatingHours: 24, designHours: 22,
       waterLevel: Number(w.nejhs_avg_tank) || 0, designWaterLevel: 2.5,
       pumpDepth: 260,
-      energyConsumption: Math.round((Number(w.nejhs_avg_wells)||46)*410),
-      designEnergy: Math.round((Number(w.nejhs_avg_wells)||46)*370),
-      tds: 520, tdsLimit: 1000, ph: 7.2, turbidity: 0.9,
+      energyConsumption: Math.round((Number(w.nejhs_avg_wells) || 0)*410),
+      designEnergy: Math.round((Number(w.nejhs_avg_wells) || 0)*370),
+      tds: toFiniteNumber(w.nejhs_avg_tds) ?? 0,
+      tdsLimit: toFiniteNumber(w.nejhs_tds_limit) ?? 1000,
+      ph: toFiniteNumber(w.nejhs_avg_ph) ?? 0,
+      turbidity: toFiniteNumber(w.nejhs_avg_turbidity) ?? 0,
       status: (eff(Number(w.nejhs_avg_flow), NEJHS_DESIGN) >= 60 ? 'active' : 'critical') as Well['status'],
       efficiency: eff(Number(w.nejhs_avg_flow), NEJHS_DESIGN), operationalAge: 20,
-      lastMaintenance: w.reportDate || '2025-04-01', faults: [],
-      trend: nejhsTrend.length > 0 ? nejhsTrend : [100,100,100,100,100,100,100],
+      lastMaintenance: String(w.reportDate || ''), faults: [],
+      trend: nejhsTrend,
     },
     {
       id: 'NEJHN', name: 'NEJH-N Well Field', field: 'North Eastern Jahamah North', zone: 'C',
-      production: Number(w.nejhn_avg_flow) || 0, designProduction: NEJHN_DESIGN,
-      flowRate: Math.round((Number(w.nejhn_avg_flow)||0)/24), designFlowRate: Math.round(NEJHN_DESIGN/24),
+      production: Number(w.nejhn_avg_flow), designProduction: NEJHN_DESIGN,
+      flowRate: Math.round((Number(w.nejhn_avg_flow))/24), designFlowRate: Math.round(NEJHN_DESIGN/24),
       operatingHours: 23, designHours: 22,
       waterLevel: Number(w.nejhn_avg_tank) || 0, designWaterLevel: 2.5,
       pumpDepth: 290,
-      energyConsumption: Math.round((Number(w.nejhn_avg_wells)||30)*430),
-      designEnergy: Math.round((Number(w.nejhn_avg_wells)||30)*390),
-      tds: 490, tdsLimit: 1000, ph: 7.4, turbidity: 0.6,
+      energyConsumption: Math.round((Number(w.nejhn_avg_wells) || 0)*430),
+      designEnergy: Math.round((Number(w.nejhn_avg_wells) || 0)*390),
+      tds: toFiniteNumber(w.nejhn_avg_tds) ?? 0,
+      tdsLimit: toFiniteNumber(w.nejhn_tds_limit) ?? 1000,
+      ph: toFiniteNumber(w.nejhn_avg_ph) ?? 0,
+      turbidity: toFiniteNumber(w.nejhn_avg_turbidity) ?? 0,
       status: (eff(Number(w.nejhn_avg_flow), NEJHN_DESIGN) >= 60 ? 'active' : 'critical') as Well['status'],
       efficiency: eff(Number(w.nejhn_avg_flow), NEJHN_DESIGN), operationalAge: 18,
-      lastMaintenance: w.reportDate || '2025-04-01', faults: [],
-      trend: nejhnTrend.length > 0 ? nejhnTrend : [100,100,100,100,100,100,100],
+      lastMaintenance: String(w.reportDate || ''), faults: [],
+      trend: nejhnTrend,
     },
   ];
+
+  return wells.filter((well) => Number.isFinite(well.production) && well.production > 0);
 }
 
 // ─── Helper Types ─────────────────────────────────────────────────────────────
@@ -141,11 +245,6 @@ interface SmartIssue {
   value?: string;
   well: Well;
   category: 'إنتاج' | 'طاقة' | 'جودة' | 'مضخة' | 'تنبؤ';
-}
-interface ForecastRecord {
-  label: string;
-  production: number;
-  isForecast: boolean;
 }
 
 // ─── Helper Functions ─────────────────────────────────────────────────────────
@@ -232,45 +331,25 @@ function aggregateRecords(
     });
 }
 
-function forecastProduction(history: MonthlyRecord[], months: number): ForecastRecord[] {
-  if (!history.length) return [];
-  const MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  const sorted = [...history].sort((a, b) => a.year !== b.year ? a.year - b.year : a.month - b.month);
-  const recent = sorted.slice(-12);
-  const n = recent.length;
-  const mkLabel = (r: MonthlyRecord) => `${MONTHS_AR[r.month - 1].slice(0, 3)} ${r.year}`;
-  if (n < 2) return recent.map(r => ({ label: mkLabel(r), production: r.production, isForecast: false }));
-  const xs = Array.from({ length: n }, (_, i) => i);
-  const ys = recent.map(r => r.production);
-  const xMean = xs.reduce((s, x) => s + x, 0) / n;
-  const yMean = ys.reduce((s, y) => s + y, 0) / n;
-  const ssX   = xs.reduce((s, x) => s + (x - xMean) ** 2, 0);
-  const slope = ssX === 0 ? 0 : xs.reduce((s, x, i) => s + (x - xMean) * (ys[i] - yMean), 0) / ssX;
-  const intercept = yMean - slope * xMean;
-  const result: ForecastRecord[] = recent.map(r => ({ label: mkLabel(r), production: r.production, isForecast: false }));
-  let { year, month } = sorted[sorted.length - 1];
-  for (let i = 0; i < months; i++) {
-    if (++month > 12) { month = 1; year++; }
-    const production = Math.max(0, Math.round(intercept + slope * (n + i)));
-    result.push({ label: `${MONTHS_AR[month - 1].slice(0, 3)} ${year}`, production, isForecast: true });
-  }
-  return result;
-}
-
 function generateWellHistory(well: Well, years: number): MonthlyRecord[] {
+  void years;
+  if (!well.trend || well.trend.length === 0) return [];
+
   const records: MonthlyRecord[] = [];
   const now = new Date();
-  for (let i = years * 12; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const variance = 0.85 + Math.random() * 0.3;
+  const len = well.trend.length;
+  for (let i = 0; i < len; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - (len - 1 - i), 1);
+    const pct = well.trend[i] / 100;
+    const production = Math.round(well.production * pct);
     records.push({
       year: d.getFullYear(), month: d.getMonth() + 1,
-      production:        Math.round(well.production * variance),
-      flowRate:          Math.round(well.flowRate * variance),
-      waterLevel:        well.waterLevel * (0.95 + Math.random() * 0.1),
-      energyConsumption: Math.round(well.energyConsumption * variance),
-      operatingHours:    Math.round(well.operatingHours * (0.9 + Math.random() * 0.2)),
-      tds:               well.tds + (Math.random() - 0.5) * 50,
+      production,
+      flowRate:          Math.round(well.flowRate * pct),
+      waterLevel:        well.waterLevel,
+      energyConsumption: Math.round(well.energyConsumption * pct),
+      operatingHours:    well.operatingHours,
+      tds:               well.tds,
     });
   }
   return records;
@@ -313,11 +392,48 @@ export default function WellMonitoringPage() {
   const [wells, setWells] = useState<Well[]>([]);
 
   useEffect(() => {
-    fetch('/api/v1/ops-summary')
-      .then(r => r.json())
-      .then(d => { setOpsSummary(d); setWells(buildWellsFromSummary(d)); })
-      .catch(() => {});
+    let cancelled = false;
+
+    const loadWells = async () => {
+      try {
+        const response = await fetch('/api/v1/ops-summary', { cache: 'no-store' });
+        if (response.ok) {
+          const summary = await response.json();
+          const fromSummary = buildWellsFromSummary(summary);
+          if (!cancelled) {
+            setOpsSummary(summary);
+            if (fromSummary.length > 0) {
+              setWells(fromSummary);
+              return;
+            }
+          }
+        }
+      } catch {
+        // fallback to scada-live
+      }
+
+      try {
+        const response = await fetch('/api/v1/engines/scada-live', { cache: 'no-store' });
+        if (!response.ok) throw new Error('SCADA API unavailable');
+        const snapshot = await response.json();
+        if (!cancelled) {
+          setWells(buildWellsFromScadaSnapshot(snapshot || {}));
+        }
+      } catch {
+        if (!cancelled) setWells([]);
+      }
+    };
+
+    void loadWells();
+    return () => { cancelled = true; };
   }, []);
+
+  useEffect(() => {
+    if (wells.length === 0) return;
+    if (!wells.some((w) => w.id === selectedWellId)) {
+      setSelectedWellId(wells[0].id);
+    }
+  }, [wells, selectedWellId]);
 
   const WELL_HISTORY = useMemo(()=>
     new Map<string,MonthlyRecord[]>(wells.map(w=>[w.id,generateWellHistory(w,5)])), [wells]);
@@ -1506,9 +1622,26 @@ export default function WellMonitoringPage() {
         })()}
         {tab === 'trends' && (() => {
           const well = wells.find(w => w.id === selectedWellId) || wells[0];
+          if (!well) {
+            return (
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
+                <h3 className="text-sm font-semibold text-white mb-2">لا توجد بيانات آبار متاحة</h3>
+                <p className="text-xs text-slate-500">تعذر عرض التحليل الزمني لأن قائمة الآبار فارغة حالياً.</p>
+              </div>
+            );
+          }
+
           const history = WELL_HISTORY.get(well.id) || [];
+          if (history.length === 0) {
+            return (
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center">
+                <h3 className="text-sm font-semibold text-white mb-2">لا توجد بيانات تاريخية حقيقية لهذا الحقل</h3>
+                <p className="text-xs text-slate-500">يرجى رفع/حفظ تقارير تشغيل تحتوي على سلاسل زمنية فعلية لعرض التحليل الزمني.</p>
+              </div>
+            );
+          }
+
           const aggregated = aggregateRecords(history, periodGroup, well.designProduction);
-          const forecast = forecastProduction(history, 6);
           const compData = compWellIds.map(id => {
             const w = wells.find(x => x.id === id)!;
             if (!w) return null;
@@ -1641,50 +1774,6 @@ export default function WellMonitoringPage() {
                       <Area type="monotone" dataKey="waterLevel" name="العمق م" stroke="#fb923c" fill="url(#wlGrad)" strokeWidth={2} dot={false} />
                     </AreaChart>
                   </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* ── Forecast Chart ── */}
-              <div className="bg-slate-900 border border-violet-500/30 rounded-xl p-5">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
-                      تنبؤ الإنتاج — الـ 6 أشهر القادمة
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">يعتمد على الانحدار الخطي للـ 12 شهر الماضية</p>
-                  </div>
-                  <span className="text-[10px] bg-violet-500/20 text-violet-300 border border-violet-500/30 px-2 py-1 rounded-full">تحليل اتجاه</span>
-                </div>
-                <ResponsiveContainer width="100%" height={200}>
-                  <LineChart data={forecast} margin={{ top: 5, right: 10, bottom: 5, left: 10 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#94a3b8' }} />
-                    <YAxis tick={{ fontSize: 10, fill: '#94a3b8' }} />
-                    <Tooltip contentStyle={{ background: '#0f172a', border: '1px solid #334155', borderRadius: 8, fontSize: 12 }}
-                      formatter={(val: number, _name: string, props: { payload: { isForecast: boolean } }) => [
-                        `${val} م³/يوم`, props.payload.isForecast ? 'تنبؤ' : 'فعلي'
-                      ]} />
-                    <ReferenceLine x={forecast.find(f => f.isForecast)?.label} stroke="#7c3aed" strokeDasharray="6 3"
-                      label={{ value: 'التنبؤ', fill: '#a78bfa', fontSize: 10 }} />
-                    <Line type="monotone" dataKey="production" stroke="#a78bfa" strokeWidth={2.5}
-                      dot={(props: { cx: number; cy: number; payload: { isForecast: boolean } }) =>
-                        props.payload.isForecast
-                          ? <circle key={`${props.cx}-${props.cy}`} cx={props.cx} cy={props.cy} r={4} fill="#7c3aed" stroke="#a78bfa" strokeWidth={2} />
-                          : <circle key={`${props.cx}-${props.cy}`} cx={props.cx} cy={props.cy} r={3} fill="#38bdf8" stroke="none" />
-                      }
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-                {/* Forecast summary */}
-                <div className="grid grid-cols-3 gap-3 mt-4 border-t border-slate-800 pt-4">
-                  {forecast.filter(f => f.isForecast).slice(0, 3).map(f => (
-                    <div key={f.label} className="bg-violet-500/10 border border-violet-500/20 rounded-lg p-3 text-center">
-                      <div className="text-[10px] text-violet-400 mb-1">{f.label}</div>
-                      <div className="text-lg font-bold text-white">{f.production.toLocaleString('ar')}</div>
-                      <div className="text-[10px] text-slate-500">م³/يوم</div>
-                    </div>
-                  ))}
                 </div>
               </div>
 
