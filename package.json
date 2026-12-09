@@ -67,7 +67,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3000",
     "lint": "next lint",
     "desktop:build": "node scripts/build-desktop-app.mjs --app maintenance --platform linux",
     "desktop:build:all:linux": "node scripts/build-desktop-app.mjs --all --platform linux",
@@ -143,6 +143,7 @@
     "ol": "^10.8.0",
     "pdf-parse": "^2.4.5",
     "pg": "^8.20.0",
+    "plotly.js": "^4.1.1",
     "plotly.js-dist-min": "^3.5.1",
     "react": "^18",
     "react-dom": "^18",

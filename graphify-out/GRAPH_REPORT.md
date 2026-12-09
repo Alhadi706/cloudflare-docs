@@ -1,16 +1,16 @@
-# Graph Report - digital-dashboard  (2026-08-19)
+# Graph Report - digital-dashboard  (2026-09-23)
 
 ## Corpus Check
-- 1048 files · ~1,170,349 words
+- 1085 files · ~1,226,280 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 8678 nodes · 15030 edges · 604 communities (520 shown, 84 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 108 edges (avg confidence: 0.58)
+- 9450 nodes · 15885 edges · 725 communities (610 shown, 115 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 109 edges (avg confidence: 0.58)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `75d5aa48`
+- Built from commit: `9b7cb7eb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -18,8 +18,8 @@
 - SatelliteIntelLegacyShell.tsx
 - satelliteIntelAPI.ts
 - datetime
-- ArcGisReadinessPanel.tsx
-- LeftPanel.tsx
+- SatIntelRightPanel.tsx
+- useToast
 - BehaviorProfileBuilder
 - fault-analysis/page.tsx
 - AssetCenterPanel.tsx
@@ -44,8 +44,8 @@
 - financial/page.tsx
 - MapCenterCanvas.tsx
 - BenchmarkRunner
-- auth-tokens.ts
-- login/route.ts
+- rbac.ts
+- section-heads/route.ts
 - operations-maintenance-demo/page.tsx
 - training-workflow-store.ts
 - GisNotifMap.tsx
@@ -69,7 +69,7 @@
 - runner.py
 - prediction/__init__.py
 - authorize
-- AoiBoundaryPopover.tsx
+- EngineeringCore.tsx
 - metrics.py
 - assets/[id]/page.tsx
 - useAIBridge.ts
@@ -89,7 +89,7 @@
 - corrosion/technical/page.tsx
 - preventive/SCADAView.tsx
 - install/page.tsx
-- RootShell.tsx
+- app/layout.tsx
 - phase3_proof.py
 - LivingKnowledgeGraph
 - materials/procurement/orders/page.tsx
@@ -118,7 +118,7 @@
 - VoIEngine
 - field-teams/route.ts
 - asset-grounded.ts
-- verifyOwnerToken
+- db-pg.ts
 - getClientTenantHeaders
 - CommandCenter.tsx
 - LinearAsset
@@ -127,7 +127,7 @@
 - AssetNetwork
 - app.dart
 - Win32Window
-- CommandCenterLive.tsx
+- useUserStore
 - gisUnifiedStore.ts
 - admin-gateway/gm-office/page.tsx
 - erpBinding.ts
@@ -151,7 +151,7 @@
 - readJSON
 - journal-entries/page.tsx
 - PersonnelRequestsPage
-- SatIntelRightPanel.tsx
+- s12API.ts
 - scoped_home_screen.dart
 - session_store.dart
 - POST
@@ -162,7 +162,7 @@
 - srtm.ts
 - easternBranchEngine.ts
 - waterQualityEngine.ts
-- ensureGovernanceSchema
+- core.ts
 - Sentinel2Adapter
 - build
 - material-requests/[id]/action/route.ts
@@ -177,7 +177,7 @@
 - svqe/engine.ts
 - TargetNetwork
 - compilerOptions
-- auto-check/route.ts
+- SceneListItem
 - intelligence/performance/page.tsx
 - preventive/MotorStatusView.tsx
 - sceneLabels.ts
@@ -224,9 +224,9 @@
 - test-advanced-filters.js
 - test-e2e-workflow.js
 - routing-sessions/[id]/route.ts
-- daysAgo
+- today
 - DSP Phase 1 Final Status: Tenant Context / Tenant Isolation
-- seed-dev-data.ts
+- listPersonnelRequests
 - ImportButton
 - forecast/page.tsx
 - teams/page.tsx
@@ -235,8 +235,8 @@
 - setup/page.tsx
 - AppDelegate
 - tazEngine.ts
-- core.ts
-- permissions.ts
+- auth-tokens.ts
+- organization-context.ts
 - pic/types.ts
 - planet.ts
 - GroundTruthStore
@@ -268,13 +268,13 @@
 - vehicles/vehicles/page.tsx
 - readings-approval/page.tsx
 - app/page.tsx
-- projects/[id]/page.tsx
+- تقرير تدقيق معمارية الهوية والتنظيم — DSP
 - wWinMain
 - serviceLayersStore.ts
 - LandsatThermalAdapter
 - Sentinel1Adapter
 - ObservationBundle
-- monitoring/route.ts
+- DSP Organization & Workspace Architecture Plan
 - parts-request/route.ts
 - terrain3d/route.ts
 - planet-archive/route.ts
@@ -291,7 +291,7 @@
 - wo-chat-store.ts
 - SpatialMemoryCell
 - fault-report/route.ts
-- wo-chat/route.ts
+- Feature Specification: Tenant Activation and Organization Workspace
 - gas-monitor/route.ts
 - chart-of-accounts/page.tsx
 - contractors/page.tsx
@@ -301,7 +301,7 @@
 - admin-gateway/inventory/issues/page.tsx
 - buildPredictions
 - customers/page.tsx
-- users/page.tsx
+- departments/route.ts
 - pressure-zones/page.tsx
 - shift-log/page.tsx
 - personnel/audit/route.ts
@@ -311,7 +311,7 @@
 - terrainUtils.ts
 - monthly-phases/[id]/route.ts
 - budgets/page.tsx
-- GisLayerManager.tsx
+- LeftPanel.tsx
 - briefing/page.tsx
 - admin-gateway/inventory/warehouses/page.tsx
 - bot-control/page.tsx
@@ -328,9 +328,9 @@
 - .discover_relationship
 - install_screen.dart
 - control-monitoring-assignments.ts
-- corrosion-workflow-store.ts
+- DSP Organization & Workspace Implementation Readiness Report
 - wellFieldsPumpEngine.ts
-- chat/route.ts
+- DSP Organization & Workspace Master Assessment
 - requests/[id]/route.ts
 - calculations/route.ts
 - monthly-phases/route.ts
@@ -338,11 +338,11 @@
 - observer-bot/route.ts
 - workflow-orders/route.ts
 - AnnualPlanTab.tsx
-- clientTenantHeaders.ts
+- OperationalContextSync.tsx
 - MonthlyPhasesTab.tsx
 - payroll/page.tsx
 - assignments/page.tsx
-- PipelineLinearMap.tsx
+- entry/page.tsx
 - reports/operations/page.tsx
 - join-requests/page.tsx
 - mobile-access/page.tsx
@@ -371,7 +371,7 @@
 - spare-parts/page.tsx
 - admin-gateway/procurement/suppliers/page.tsx
 - projects/dashboard/page.tsx
-- arcgisParity.ts
+- 3. Canonical Domain Model
 - lab/page.tsx
 - PipelineRouteEditor.tsx
 - LinearSchematicMap.tsx
@@ -383,7 +383,7 @@
 - KGEdge
 - build-desktop-app.mjs
 - transition/route.ts
-- approve/route.ts
+- Blocker list
 - field-teams/[id]/route.ts
 - fire-history/route.ts
 - ObstacleReportModal.tsx
@@ -399,7 +399,7 @@
 - MobileFieldPage
 - ProjectForm.tsx
 - WorkOrderForm.tsx
-- aiAPI.ts
+- DSP Organization & Workspace Architecture Assessment
 - nsis
 - monitoring-teams/[id]/route.ts
 - monitoring-teams/route.ts
@@ -422,7 +422,7 @@
 - archive/page.tsx
 - internal/page.tsx
 - DualWOCreator.tsx
-- finance/manager/page.tsx
+- ServiceLayerFeaturesPanel.tsx
 - fleet/manager/page.tsx
 - compliance/page.tsx
 - hr/personnel/page.tsx
@@ -431,7 +431,7 @@
 - procurement/manager/page.tsx
 - budget/page.tsx
 - projects/manager/page.tsx
-- engineering/page.tsx
+- 16. Conflicts
 - documentation-hub/page.tsx
 - MINERVAShell
 - data/performance/page.tsx
@@ -460,9 +460,9 @@
 - work-orders/route.ts
 - categories/page.tsx
 - admin-gateway/contracts/page.tsx
-- ProjectSmartSidebar.tsx
+- middleware.ts
 - hr/data/page.tsx
-- gisActionBridge.ts
+- PHASE 0 — تقرير التنفيذ النهائي
 - hr/medical/page.tsx
 - payroll-config/page.tsx
 - salary-info/page.tsx
@@ -535,63 +535,187 @@
 - framer-motion
 - departments/page.tsx
 - ol
+- 8. Key Entities and Conceptual Relationships
+- DSP Canonical Organization Context Architecture
 - lab/__init__.py
 - next.config.js
 - next-env.d.ts
+- PHASE 0 — توثيق المسارات المجمدة والفعالة
+- leave-approval/route.ts
+- nominations/route.ts
+- seed-dev-data.ts
+- DSP Phase 2 — Organization Activation & Workspace Blueprint
+- 18. Recommended Implementation Sequence
 - pg
+- 16. Implementation Phases
+- 6. Canonical Resolution Pipeline
+- PHASE 2 — الهوية والأدوار والدعوات
+- phase4-unified-login.test.ts
+- needs/route.ts
+- خطة متابعة تنفيذ الهوية والتنظيم — DSP
+- Classification Summary
+- 26. Migration Strategy
 - @types/sharp
+- 13. Conflict Map
+- UI Requirements
+- PHASE 3 — العزل الأمني ونطاق البيانات
 - tailwind.config.ts
 - css.d.ts
+- PHASE 4 — الدخول الموحد ودورة المؤسسة
+- PHASE 5 — توسعة الإدارات والتنظيف النهائي
+- 18. Migration Strategy
+- 6. User Scenarios & Testing
+- admin-gateway/sites/page.tsx
+- PHASE 0 — التثبيت والتجميد
+- PHASE 1 — نموذج المؤسسة والإدارات والأقسام
 - String?
+- DSP Organization & Workspace Authority Matrix
+- 16. Frontend Impact
+- appendMobileNotification
+- 10. Current vs Target Behavior
+- 5. Actors
+- AdminBootstrapWizard.tsx
+- 2. Current Architecture Evidence
+- 15. UI/UX Model
+- 15. Current API Relationships
+- 2. What DSP Already Has
+- 4. Current Tenant Architecture
+- 12. Reuse Map
+- needs/[id]/action/route.ts
+- nominations/[id]/action/route.ts
+- 18. Migration Strategy (Future Only)
+- 17. Testing Strategy
+- 5. Reusable Components
+- 10. Current Mobile Architecture
+- 11. Current Desktop Architecture
+- 12. Current Onboarding / Registration Architecture
+- 5. Current Department Architecture
+- 6. Current Section Architecture
+- 7. Current User / Employee Architecture
+- 8. Current Role / Permission Architecture
+- 9. Current Dashboard Architecture
+- 20. Risk Assessment
+- 4. Departments / Modules Discovery
+- 5. Sections Discovery
+- 8. Dashboard and Workspace Discovery
+- 9. Desktop Discovery
+- package.json
+- 🧪 كيفية الاختبار
+- 📊 المسارات الفعالة (حية)
+- مسارات الدخول الفعالة (حية)
+- 10. Mobile Context
+- 14. Data Flow
+- 2. Current Architecture
+- 3. Current Organization Model
+- 4. Current User Model
+- 5. Current Role / Permission Model
+- 6. Current Dashboard Model
+- 7. Current Mobile Model
+- 8. Current Desktop Model
+- Final Conclusion
+- 10. Onboarding Model
+- 19. Database Strategy
+- 22. Risks
+- 2. Current Architecture
+- 23. Recommended Desktop Strategy
+- 25. Security Model
+- 28. Risks
+- 10. Mobile Discovery
+- 15. Database Impact
+- 3. Tenant Discovery
+- 6. Users and Identity Relationship
+- 7. Manager and Section Head Model
+- 🔐 المسارات المجمدة (معطلة)
+- 📝 ملاحظات مهمة
+- ActivatedDepartmentsState
+- materials/manager/page.tsx
+- materials/page.tsx
+- 1. Executive Summary
+- 4. Activation Model
+- 8. Workspace Resolution
+- 14. Recommended Target Architecture
+- 9. Database Relationships
+- 1. Executive Summary
+- 13. Current Database Relationships
+- 17. Reusable Components
+- 1. Current State
+- axios
+- gsap
+- html2canvas
+- jspdf-autotable
+- lucide-react
+- mammoth
+- maplibre-gl
+- next
+- nodemailer
+- geotiff
+- jspdf
+- jszip
+- pdf-parse
+- plotly.js-dist-min
+- react-dom
+- react-plotly.js
+- recharts
+- sharp
+- tailwind-merge
+- tesseract.js
+- @tmcw/togeojson
+- @types/nodemailer
+- @types/pg
+- @types/three
+- web-push
+- xlsx
+- zustand
+- phase0-verify.sh
 
 ## God Nodes (most connected - your core abstractions)
 1. `useGisEngine` - 109 edges
-2. `authorize()` - 73 edges
+2. `authorize()` - 84 edges
 3. `useErpContextStore` - 53 edges
 4. `scripts` - 52 edges
 5. `fetchWithClientTenantRetry()` - 43 edges
-6. `react` - 40 edges
+6. `react` - 38 edges
 7. `extractTenantId()` - 37 edges
-8. `LinearAsset` - 33 edges
-9. `InternalMailTab()` - 33 edges
+8. `DSP Organization & Workspace Master Assessment` - 33 edges
+9. `LinearAsset` - 33 edges
 10. `LivingKnowledgeGraph` - 32 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `getTenantId()` --calls--> `resolveTenantContext()`  [EXTRACTED]
-  app/dashboard/gis-sovereignty/erp-dashboard/page.tsx → lib/gis/tenantContext.ts
-- `InviteManagerPanel()` --references--> `react`  [EXTRACTED]
-  app/dashboard/admin-gateway/system/page.tsx → package.json
-- `CategoryGroup()` --references--> `react`  [EXTRACTED]
-  app/dashboard/gis-sovereignty/components/GisLayerManager.tsx → package.json
-- `AutoMonitorPanel()` --references--> `react`  [EXTRACTED]
-  app/dashboard/gis-sovereignty/satellite-intelligence-center/components/CVAAdvancedPanel.tsx → package.json
+- `ExportPanelProps` --references--> `SceneListItem`  [EXTRACTED]
+  app/dashboard/gis-sovereignty/satellite-intelligence-center/components/ExportPanel.tsx → lib/satelliteIntelAPI.ts
 - `Props` --references--> `SceneSummaryContract`  [EXTRACTED]
   app/dashboard/gis-sovereignty/satellite-intelligence-center/components/SceneSummaryCard.tsx → lib/satelliteIntelAPI.ts
+- `Props` --references--> `SceneListItem`  [EXTRACTED]
+  app/dashboard/gis-sovereignty/satellite-intelligence-center/components/TemporalComparisonPanel.tsx → lib/satelliteIntelAPI.ts
+- `Props` --references--> `SceneListItem`  [EXTRACTED]
+  app/dashboard/gis-sovereignty/satellite-intelligence-center/components/SmartAlertsPanel.tsx → lib/satelliteIntelAPI.ts
+- `Props` --references--> `LinearAsset`  [EXTRACTED]
+  app/dashboard/operations-maintenance/components/AssetDigitalTwin.tsx → lib/linear-referencing/types.ts
 
 ## Import Cycles
-- 3-file cycle: `lib/auth-store-backend.ts -> lib/tenant-store.ts -> lib/central-provisioning.ts -> lib/auth-store-backend.ts`
+- None detected.
 
-## Communities (604 total, 84 thin omitted)
+## Communities (725 total, 115 thin omitted)
 
 ### Community 0 - "SatelliteIntelLegacyShell.tsx"
-Cohesion: 0.07
-Nodes (49): extractCoords(), polygonToBbox(), SatelliteIntelLegacyShell(), Props, SatIntelBottomBar(), FacilityType, LAYER_TEMPLATES, LayerTemplate (+41 more)
+Cohesion: 0.05
+Nodes (62): CP_TYPES, CPInstallWOCreator(), getHeaders(), MANAGEMENT_TARGETS, parseApiError(), Props, SECTION_TARGETS, AdminStats (+54 more)
 
 ### Community 1 - "satelliteIntelAPI.ts"
-Cohesion: 0.03
-Nodes (83): ActiveSignal, AlertsSignalsPanel(), CLASSIFICATION_AR, OUTPUT_TYPE_AR, Props, AreaAnalysisPanel(), Props, ChangeCategories (+75 more)
+Cohesion: 0.04
+Nodes (63): ActiveSignal, AlertsSignalsPanel(), CLASSIFICATION_AR, OUTPUT_TYPE_AR, Props, AreaAnalysisPanel(), CONFIG, Props (+55 more)
 
 ### Community 2 - "datetime"
 Cohesion: 0.04
 Nodes (50): datetime, get_expected_values(), print_section(), run_phase1_proof(), EvidenceCollector, Evidence Collector — يجمع الأدلة من مصادر مختلفة ويُصنِّفها. المصادر: 1.…, يُحوِّل "HOT_DRY|DRY|NORMAL|NORMAL" إلى dict., يُحوِّل AnomalyResult + Context + ERP إلى EvidenceBundle. (+42 more)
 
-### Community 3 - "ArcGisReadinessPanel.tsx"
-Cohesion: 0.11
-Nodes (28): ArcGisReadinessPanel(), calcScore(), ExtensionScore, Props, RequirementRow, RequirementStatus, stageFromScore(), Props (+20 more)
+### Community 3 - "SatIntelRightPanel.tsx"
+Cohesion: 0.06
+Nodes (67): Props, approxBboxAreaM2(), AuditAxisStatus, bboxFromRing(), bufferBboxMeters(), buildDemoAoi(), CanonicalKpiSnapshot, closeRing() (+59 more)
 
-### Community 4 - "LeftPanel.tsx"
+### Community 4 - "useToast"
 Cohesion: 0.04
-Nodes (94): emptyForm, ProjectSitesContent(), Site, SITE_STATUSES, SITE_TYPES, AssetTopBar(), Props, CognitiveSidebar() (+86 more)
+Nodes (75): AssetTopBar(), Props, CognitiveSidebar(), detectSpatialShortcut(), Message, QUICK_COMMANDS, renderContent(), TOOL_CONTEXT (+67 more)
 
 ### Community 5 - "BehaviorProfileBuilder"
 Cohesion: 0.05
@@ -615,19 +739,19 @@ Nodes (34): ImageryProvider, ProviderCapability, ABC, date, Imagery Provider Bas
 
 ### Community 10 - "mobile-field-store.ts"
 Cohesion: 0.07
-Nodes (56): GET(), POST(), resolveEmpNo(), SUPERVISOR_ROLES, GET(), POST(), resolveEmpNo(), ApprovalStatus (+48 more)
+Nodes (66): GET(), POST(), resolveEmpNo(), SUPERVISOR_ROLES, GET(), POST(), resolveEmpNo(), GET() (+58 more)
 
 ### Community 11 - "SICRibbon.tsx"
-Cohesion: 0.05
-Nodes (50): ActiveView, ArchiveScene, LINE_TYPES, PICShell(), Project, ProjectStatus, ProjectType, STATUS_CONFIG (+42 more)
+Cohesion: 0.08
+Nodes (26): BasemapPicker(), DEFAULT_RIBBON_STATE, GROUPS, PRIORITY_OPTIONS, REPORT_TABS, RIBBON_CATEGORIES, RibbonCategory, RibbonGroup (+18 more)
 
 ### Community 12 - "ingest/route.ts"
 Cohesion: 0.08
 Nodes (50): buildRefMap(), isHealthQuestion(), isMaintenanceTimelineQuestion(), isRingChangeQuestion(), POST(), RefItem, runtime, sentenceForEvent() (+42 more)
 
 ### Community 13 - "tenant-store.ts"
-Cohesion: 0.06
-Nodes (62): InstalledAppScope, TenantProvisioningPackage, compact(), generateTenantActivationCode(), normalizeActivationCode(), approveTenantJoinRequest(), approveTenantRequest(), attachProvisioningPackageToRequest() (+54 more)
+Cohesion: 0.07
+Nodes (54): InstalledAppScope, compact(), generateTenantActivationCode(), normalizeActivationCode(), approveTenantJoinRequest(), approveTenantRequest(), DATA_DIR, deleteTenantRequest() (+46 more)
 
 ### Community 14 - "useErpContextStore"
 Cohesion: 0.10
@@ -662,12 +786,12 @@ Cohesion: 0.04
 Nodes (52): scripts, audit:ops, build, check:asset-governance, check:tenant-security, cleanup:ops:apply, cleanup:ops:critical:apply, cleanup:ops:critical:dry (+44 more)
 
 ### Community 22 - "user-store.ts"
-Cohesion: 0.07
-Nodes (55): POST(), hashPw(), POST(), POST(), POST(), ALLOWED_INVITE, GET(), POST() (+47 more)
+Cohesion: 0.10
+Nodes (31): POST(), POST(), createFirstAdmin(), CreateFirstAdminInput, CreateFirstAdminResult, CreateInput, createUser(), DATA_DIR (+23 more)
 
 ### Community 23 - "access-requests/route.ts"
-Cohesion: 0.10
-Nodes (41): GET(), POST(), REVIEWER_ROLES, DATA_DIR, GET(), notifsFile(), PATCH(), POST() (+33 more)
+Cohesion: 0.08
+Nodes (49): GET(), POST(), REVIEWER_ROLES, DATA_DIR, GET(), notifsFile(), PATCH(), POST() (+41 more)
 
 ### Community 24 - "SceneSummaryContract"
 Cohesion: 0.10
@@ -679,43 +803,43 @@ Nodes (38): Attachment, DEPT_HUB_URL, DEPT_LABELS, DeptAdminPage(), DOC_TYPE_ICO
 
 ### Community 26 - "financial/page.tsx"
 Cohesion: 0.09
-Nodes (35): ExecData, ExecutiveReportPage(), FinancialReportPage(), FinData, FuelByProject, InvByProject, JEByProject, ProcByProject (+27 more)
+Nodes (34): ExecData, ExecutiveReportPage(), FinancialReportPage(), FinData, FuelByProject, InvByProject, JEByProject, ProcByProject (+26 more)
 
 ### Community 27 - "MapCenterCanvas.tsx"
-Cohesion: 0.07
-Nodes (43): DEPTS, GisLayerGovernancePanel(), GisLayerGovernancePanel, GisMapShell(), MapCenterCanvas, WS_LABELS, AnyRef, applyPreviewMode() (+35 more)
+Cohesion: 0.08
+Nodes (40): AnyRef, applyPreviewMode(), isDigitizationFeature(), PreviewMode, usePreviewGeoJsonBridge(), BasemapKey, buildAoiSpatialIndex(), buildRingSpatialIndex() (+32 more)
 
 ### Community 28 - "BenchmarkRunner"
 Cohesion: 0.06
 Nodes (29): AlertSimulator, Any, MINERVA Lab — Alert Simulator ================================ Generates…, Generate n random synthetic alerts (test data only)., Generate a sequence of escalation events for testing the escalation engine UI., A synthetic alert for UI/workflow testing. ALWAYS tagged as test data — never…, Generates synthetic alerts for UI and workflow testing., SimulatedAlert (+21 more)
 
-### Community 29 - "auth-tokens.ts"
-Cohesion: 0.06
-Nodes (64): BOOTSTRAP_FILE, POST(), GET(), POST(), applySessionCookies(), POST(), GET(), ALL_DEPARTMENTS (+56 more)
-
-### Community 30 - "login/route.ts"
+### Community 29 - "rbac.ts"
 Cohesion: 0.09
-Nodes (38): POST(), CTRL_TEAMS_DIR, detectHrRole(), getCorrosionTeamForEmployee(), getCtrlTeamForEmployee(), higherRole(), MANAGER_ROLES, POST() (+30 more)
+Nodes (30): GET(), GET(), ALL_DEPARTMENTS, DEFAULT_GRANTS, deptHasProjectsLayerAccess(), GET(), getGrants(), grantStore (+22 more)
+
+### Community 30 - "section-heads/route.ts"
+Cohesion: 0.09
+Nodes (40): POST(), getCorrosionTeamForEmployee(), POST(), TEAMS_DIR, GET(), DB_CFG, GET(), ORG_ROLES_FILE (+32 more)
 
 ### Community 31 - "operations-maintenance-demo/page.tsx"
 Cohesion: 0.07
 Nodes (32): DataQualityPanel(), DataQualitySummary, RejectedRow, PressureMixPanel(), VerticalTimelineView(), VerticalTimelineViewProps, ASSET_TYPE_LABELS, buildStationLabel() (+24 more)
 
 ### Community 32 - "training-workflow-store.ts"
-Cohesion: 0.07
-Nodes (55): GET(), resolveTenantId(), ACTION_ROLES, POST(), resolveActor(), resolveTenantId(), findDepartmentsWithoutManager(), GET() (+47 more)
+Cohesion: 0.18
+Nodes (23): appendAudit(), createTrainingNeed(), createTrainingNomination(), DATA_DIR, ensureDir(), listTargetDeptManagerEmpNos(), NEED_TRANSITIONS, needsFile() (+15 more)
 
 ### Community 34 - "demo/page.tsx"
 Cohesion: 0.08
 Nodes (35): ANALYSIS_MODEL_CANDIDATE_VERSION, ANALYSIS_MODEL_VERSION, EARLY_WARNING_ETA_BASE_HOURS_V1, EARLY_WARNING_ETA_MIN_HOURS_V1, EARLY_WARNING_THRESHOLD_V1, EARLY_WARNING_WEIGHTS_V1, PRIORITY_DQ_PENALTY_MULTIPLIER_V1, PRIORITY_WEIGHTS_V1 (+27 more)
 
 ### Community 35 - "gis-sovereignty/spatial-analytics/page.tsx"
-Cohesion: 0.05
-Nodes (34): CommandCenterContent(), EventFeed(), MapCenterCanvas, PRIORITY_AR, PRIORITY_COLOR, STATUS_AR, GisErrorBoundary, Props (+26 more)
+Cohesion: 0.06
+Nodes (23): CommandCenterContent(), EventFeed(), MapCenterCanvas, PRIORITY_AR, PRIORITY_COLOR, STATUS_AR, GisErrorBoundary, Props (+15 more)
 
 ### Community 36 - "normalizeAppScope"
-Cohesion: 0.06
-Nodes (52): ActivateContent(), PageStatus, CATEGORY_AR, CATEGORY_BADGE, fetchPendingCount(), GenericDepartmentShell(), DashboardLayout(), classifyBackendDepartment() (+44 more)
+Cohesion: 0.11
+Nodes (29): CATEGORY_AR, CATEGORY_BADGE, fetchPendingCount(), GenericDepartmentShell(), classifyBackendDepartment(), coreActions, DashboardHome(), departmentToRoute() (+21 more)
 
 ### Community 37 - "alert.py"
 Cohesion: 0.09
@@ -723,11 +847,11 @@ Nodes (28): AlertSeverity, AlertLocation, AlertSeverity, AlertStatus, ChecklistI
 
 ### Community 38 - "react"
 Cohesion: 0.07
-Nodes (32): ALT_COLORS, AlternativesMiniMap(), CrossSectionPanel(), DIFFICULTY_COLOR, DIFFICULTY_LABEL, exportGeoJSON(), exportKML(), exportPDF() (+24 more)
+Nodes (33): ALT_COLORS, AlternativesMiniMap(), CrossSectionPanel(), DIFFICULTY_COLOR, DIFFICULTY_LABEL, exportGeoJSON(), exportKML(), exportPDF() (+25 more)
 
 ### Community 39 - "InternalMailTab.tsx"
 Cohesion: 0.07
-Nodes (24): HEADERS, OutgoingLetter, ManagerModule, SectionHeadCard, CardDef, links, MailTab, CardDef (+16 more)
+Nodes (25): HEADERS, OutgoingLetter, mgmtLinks, monitoringLinks, sections, CardDef, links, MailTab (+17 more)
 
 ### Community 40 - "PredictionTimelineTab.tsx"
 Cohesion: 0.09
@@ -762,8 +886,8 @@ Cohesion: 0.11
 Nodes (29): DepartmentMapWorkspace(), DepartmentMapWorkspaceProps, DEPT_META, SharedMasterMap, ExecutiveMapOverview(), ExecutiveMapOverviewProps, SharedMasterMap, CATEGORY_LABELS (+21 more)
 
 ### Community 48 - "personnel-requests-store.ts"
-Cohesion: 0.21
-Nodes (20): addHours(), appendAudit(), auditFile(), createPersonnelRequest(), DATA_DIR, ensureDir(), generateId(), isLeaveRequest() (+12 more)
+Cohesion: 0.19
+Nodes (23): addHours(), appendAudit(), auditFile(), createPersonnelRequest(), DATA_DIR, deductLeaveBalance(), ensureDir(), generateId() (+15 more)
 
 ### Community 49 - "corridorApi.ts"
 Cohesion: 0.07
@@ -782,12 +906,12 @@ Cohesion: 0.08
 Nodes (28): EarlyWarning, EventAwareAdjuster, Forecast, ForecastEngine, ForecastMethod, Any, date, Enum (+20 more)
 
 ### Community 53 - "authorize"
-Cohesion: 0.09
-Nodes (30): DATA_DIR, fetchWorkOrders(), GET(), readTeams(), resolveEmpNo(), DATA_DIR, GET(), LEAVE_LABELS (+22 more)
+Cohesion: 0.10
+Nodes (32): chatFile(), DATA_DIR, GET(), POST(), readMessages(), resolveEmpNo(), writeMessages(), DATA_DIR (+24 more)
 
-### Community 54 - "AoiBoundaryPopover.tsx"
-Cohesion: 0.23
-Nodes (8): AoiBoundaryPopover(), BoundaryItem, calcBbox(), parseLevel(), parseName(), Props, AoiSelection, GeoJSON_Geometry
+### Community 54 - "EngineeringCore.tsx"
+Cohesion: 0.08
+Nodes (21): AoiBoundaryPopover(), BoundaryItem, calcBbox(), parseLevel(), parseName(), Props, AdoptCandidate, Asset (+13 more)
 
 ### Community 55 - "metrics.py"
 Cohesion: 0.07
@@ -798,8 +922,8 @@ Cohesion: 0.09
 Nodes (23): AssetDetailPage(), load(), getTenantId(), TabKey, TABS, AssetDocumentPanel(), DocList(), docTypeLabel() (+15 more)
 
 ### Community 57 - "useAIBridge.ts"
-Cohesion: 0.10
-Nodes (17): AIBridgeInput, detectDeptMention(), detectNavIntent(), extractCoordinates(), extractReportId(), extractWorkflowId(), findMentionedProject(), NAV_RULES (+9 more)
+Cohesion: 0.09
+Nodes (25): AlertsStrip(), ContextBanner(), AIBridgeInput, detectDeptMention(), detectNavIntent(), extractCoordinates(), extractReportId(), extractWorkflowId() (+17 more)
 
 ### Community 58 - "payroll-cycle-store.ts"
 Cohesion: 0.11
@@ -822,12 +946,12 @@ Cohesion: 0.10
 Nodes (25): Card(), CLR, EngineOutput, FlowMeter(), fmt(), isFlowing(), isRunning(), MV (+17 more)
 
 ### Community 63 - "DepartmentAssetInbox.tsx"
-Cohesion: 0.10
-Nodes (17): CardDef, links, CardDef, procLinks, reportLinks, warehouseLinks, coreLinks, finLinks (+9 more)
+Cohesion: 0.07
+Nodes (21): assetLinks, CardDef, supportLinks, workspaceLinks, CardDef, links, CardDef, procLinks (+13 more)
 
 ### Community 64 - "SICLayerEditorPanel.tsx"
-Cohesion: 0.06
-Nodes (48): AddChildAssetModal(), ASSET_TYPES, DEPARTMENTS, GEOM_MODES, GeomMode, getTenantId(), Props, AssetLeftPanel() (+40 more)
+Cohesion: 0.07
+Nodes (42): AddChildAssetModal(), ASSET_TYPES, DEPARTMENTS, GEOM_MODES, GeomMode, getTenantId(), Props, AssetLeftPanel() (+34 more)
 
 ### Community 65 - "reasoning/engine.ts"
 Cohesion: 0.10
@@ -838,20 +962,20 @@ Cohesion: 0.07
 Nodes (22): AlertRecord, DailyWeather, EOObservation, GeometryType, LifecycleEvent, MonitoringTarget, Any, date (+14 more)
 
 ### Community 67 - "ai-assistant/page.tsx"
-Cohesion: 0.20
-Nodes (16): AIAssistantPage(), AIResponse, getTenantHeader(), Message, Message, UnifiedAIAssistant(), UnifiedAIAssistantProps, aiAPI (+8 more)
+Cohesion: 0.12
+Nodes (24): AIAssistantPage(), AIResponse, getTenantHeader(), Message, Message, UnifiedAIAssistant(), UnifiedAIAssistantProps, aiAPI (+16 more)
 
 ### Community 68 - "useGisEngine"
 Cohesion: 0.04
-Nodes (78): ProjectsListPage(), GisTimeEngine, GisTimeEngine(), BottomPanel(), DRAWING_LABELS, zoomToScale(), ProjectSmartSidebar(), TopBar() (+70 more)
+Nodes (77): ProjectsListPage(), DEPTS, GisLayerGovernancePanel(), GisLayerGovernancePanel, GisMapShell(), GisTimeEngine, MapCenterCanvas, WS_LABELS (+69 more)
 
 ### Community 69 - "MaintenanceSchedule.tsx"
 Cohesion: 0.10
 Nodes (28): assignMonths(), buildSchedule(), Dept, DEPT_META, DISPATCH_RECIPIENTS, DISPATCH_REPORTS, Frequency, getTaskDetails() (+20 more)
 
 ### Community 71 - "corrosion/technical/page.tsx"
-Cohesion: 0.12
-Nodes (25): ALLOWED_TABS, CorrosionCoatingPage(), CipsPreview, CipsSampleRow, CipsToolsPanel(), getHeaders(), GpsSession, Props (+17 more)
+Cohesion: 0.09
+Nodes (32): ALLOWED_TABS, CorrosionCoatingPage(), CipsPreview, CipsSampleRow, CipsToolsPanel(), getHeaders(), GpsSession, Props (+24 more)
 
 ### Community 72 - "preventive/SCADAView.tsx"
 Cohesion: 0.11
@@ -861,9 +985,9 @@ Nodes (23): SCADA_USER_LAYOUT, C, CentralView(), col(), E1R, E2R, E3R, E4R (+15 
 Cohesion: 0.08
 Nodes (23): APP_DASHBOARD, APP_FILES, AppFile, DashboardInfo, DownloadButtons(), EMPTY_FILE, nativeFilesFor(), Props (+15 more)
 
-### Community 74 - "RootShell.tsx"
-Cohesion: 0.09
-Nodes (25): dynamic, inter, metadata, canAttemptRecovery(), ChunkLoadGuard(), isChunkLoadError(), resetRecoveryStateLater(), GlobalMapBackground() (+17 more)
+### Community 74 - "app/layout.tsx"
+Cohesion: 0.18
+Nodes (14): dynamic, inter, metadata, canAttemptRecovery(), ChunkLoadGuard(), isChunkLoadError(), resetRecoveryStateLater(), RootShell() (+6 more)
 
 ### Community 75 - "phase3_proof.py"
 Cohesion: 0.13
@@ -878,20 +1002,20 @@ Cohesion: 0.10
 Nodes (23): LocationPickerModal(), LocationPickerModalProps, SelectedLocation, SITE_TYPE_COLORS, SITE_TYPE_LABELS, emptyForm(), getTenantId(), POItem (+15 more)
 
 ### Community 78 - "material-requests-store.ts"
-Cohesion: 0.17
-Nodes (22): GET(), POST(), resolveTenantId(), appendMaterialRequestEvent(), applyMaterialRequestAction(), ApprovalStatus, canApply(), createMaterialRequest() (+14 more)
+Cohesion: 0.21
+Nodes (16): appendMaterialRequestEvent(), applyMaterialRequestAction(), ApprovalStatus, canApply(), DATA_DIR, ensureDir(), fileForTenant(), makeRequestNo() (+8 more)
 
 ### Community 79 - "picDB.ts"
 Cohesion: 0.12
 Nodes (25): GET(), POST(), GET(), PUT(), extractCoords(), GET(), POST(), acknowledgeAlert() (+17 more)
 
 ### Community 80 - "PredictionWidgets.tsx"
-Cohesion: 0.19
-Nodes (24): accColor(), buildAlerts(), escapeHtml(), healthLabel(), healthScore(), MARGINAL_THRESHOLD, monthsToMarginal(), parseSegmentRange() (+16 more)
+Cohesion: 0.18
+Nodes (25): accColor(), buildAlerts(), escapeHtml(), healthLabel(), healthScore(), MARGINAL_THRESHOLD, monthsToMarginal(), parseSegmentRange() (+17 more)
 
 ### Community 81 - "RemoteSensingShell.tsx"
-Cohesion: 0.12
-Nodes (24): MapCenterCanvas, RemoteSensingShell(), RSCModule, RSCTool, DATASETS, INDEX_REF, Props, RSCLeftPanel() (+16 more)
+Cohesion: 0.08
+Nodes (36): GisWorkspaceSwitcher(), WORKSPACES, AIInsight, Project, ProjectDetails, ProjectSmartSidebar(), ProjectSmartSidebarProps, RelatedDataCounts (+28 more)
 
 ### Community 82 - "engineeringAnalytics.ts"
 Cohesion: 0.12
@@ -902,8 +1026,8 @@ Cohesion: 0.19
 Nodes (20): mapRole(), POST(), GET(), POST(), buildMutateHeaders(), DELETE(), featureToPrincipal(), GET() (+12 more)
 
 ### Community 84 - "searchSTAC"
-Cohesion: 0.17
-Nodes (23): runSatelliteCheck(), dynamic, isoDate(), monitoringReadiness(), POST(), runtime, scenesBrief(), GET() (+15 more)
+Cohesion: 0.16
+Nodes (22): dynamic, isoDate(), monitoringReadiness(), POST(), runtime, scenesBrief(), GET(), POST() (+14 more)
 
 ### Community 85 - "AdvancedEngineeringPanel.tsx"
 Cohesion: 0.15
@@ -930,24 +1054,24 @@ Cohesion: 0.10
 Nodes (25): FollowupForm, labelNeedStatus(), labelNomStatus(), NeedForm, NomForm, OrgDepartment, OrgEmployee, OverdueFollowup (+17 more)
 
 ### Community 91 - "corrosion/types.ts"
-Cohesion: 0.13
-Nodes (18): Props, UploadDetailPanel(), STATUS_BADGE, AutoForecastAccuracy, AutoForecastPipeline, AutoForecastSession, AutoForecastSummary, CpMlHistory (+10 more)
+Cohesion: 0.14
+Nodes (17): Props, UploadDetailPanel(), STATUS_BADGE, AutoForecastAccuracy, AutoForecastSession, AutoForecastSummary, CpMlHistory, CpModelMemory (+9 more)
 
 ### Community 92 - "my_application.cc"
 Cohesion: 0.09
 Nodes (22): FlPluginRegistry, fl_register_plugins(), main(), first_frame_cb(), my_application_activate(), my_application_class_init(), my_application_dispose(), my_application_init() (+14 more)
 
 ### Community 93 - "email-service.ts"
-Cohesion: 0.17
-Nodes (22): POST(), resetCodeKey(), POST(), POST(), generateActivationToken(), generateOTP(), storeCode(), baseWrapper() (+14 more)
+Cohesion: 0.09
+Nodes (37): POST(), resetCodeKey(), ownerCodeKey(), POST(), ownerCodeKey(), POST(), POST(), POST() (+29 more)
 
 ### Community 94 - "auth-store-backend.ts"
-Cohesion: 0.18
-Nodes (27): POST(), resetCodeKey(), POST(), AUTH_BACKEND, authBackendStatus(), authCreateTenant(), authCreateUser(), authEnsureTenantDepartmentLink() (+19 more)
+Cohesion: 0.10
+Nodes (44): POST(), POST(), POST(), resetCodeKey(), GET(), POST(), PATCH(), GET() (+36 more)
 
 ### Community 95 - "manager/route.ts"
-Cohesion: 0.16
-Nodes (21): GET(), POST(), resolveEmpNo(), GET(), MANAGER_ROLES, readLeaves(), resolveEmpNo(), GET() (+13 more)
+Cohesion: 0.14
+Nodes (24): GET(), POST(), resolveEmpNo(), GET(), MANAGER_ROLES, readLeaves(), requiredStatusForReviewer(), resolveEmpNo() (+16 more)
 
 ### Community 96 - "[...slug]/route.ts"
 Cohesion: 0.12
@@ -958,8 +1082,8 @@ Cohesion: 0.13
 Nodes (19): AdminGatewayLayout(), resolveTenantId(), AssistantRole, detectRole(), EmbeddedAssistant(), EmbeddedAssistantProps, Msg, ROLE_CONFIGS (+11 more)
 
 ### Community 98 - "system/page.tsx"
-Cohesion: 0.08
-Nodes (18): AuditTabProps, BotsTabProps, BotStatus, Department, DepartmentsTabProps, DEPT_OPTIONS_LIST, InviteManagerPanel(), ROLE_OPTIONS_LIST (+10 more)
+Cohesion: 0.10
+Nodes (12): AuditTabProps, BotsTabProps, BotStatus, Department, DepartmentsTabProps, DEPT_OPTIONS_LIST, ROLE_OPTIONS_LIST, SettingsTabProps (+4 more)
 
 ### Community 99 - "MaintenanceFeedPanel.tsx"
 Cohesion: 0.12
@@ -970,24 +1094,24 @@ Cohesion: 0.14
 Nodes (14): OptimizationResult, Recommendation Optimizer — اختر أقل تكلفة تحقق أعلى يقين. يبني "مسار التحقق"…, مسار بديل: الأسرع (بغض النظر عن التكلفة)., يُرتِّب الإجراءات بحسب نسبة الفائدة / التكلفة. يُنشئ مسار أقل تكلفة للوصول إلى…, RecommendationOptimizer, RecommendationStep, InformationAction, Value of Information Engine — نظرية القرار. يُجيب على السؤال الأهم في العمليات:… (+6 more)
 
 ### Community 101 - "field-teams/route.ts"
-Cohesion: 0.30
-Nodes (11): DATA_DIR, GET(), getTeamsFile(), getTenantCode(), getTenantId(), MOBILE_DIR, POST(), readTeams() (+3 more)
+Cohesion: 0.33
+Nodes (10): DATA_DIR, GET(), getTeamsFile(), getTenantId(), MOBILE_DIR, POST(), readTeams(), ROLES_FILE (+2 more)
 
 ### Community 102 - "asset-grounded.ts"
 Cohesion: 0.14
 Nodes (21): demoAssetCenter(), extractQuestionHint(), forwardHeaders(), GET(), loadAssetCenter(), POST(), runtime, demoAssetCenter() (+13 more)
 
-### Community 103 - "verifyOwnerToken"
-Cohesion: 0.18
-Nodes (14): POST(), DELETE(), POST(), GET(), DELETE(), PATCH(), ensureTable(), GET() (+6 more)
+### Community 103 - "db-pg.ts"
+Cohesion: 0.10
+Nodes (22): DEPT_STRUCTURE, insertInvitedUser(), POST(), POST(), DELETE(), POST(), GET(), DELETE() (+14 more)
 
 ### Community 104 - "getClientTenantHeaders"
-Cohesion: 0.10
-Nodes (20): PlatformIntelligence(), Project, SITE_TYPE_COLORS, SITE_TYPE_LABELS, SiteItem, SitesPage(), typeColor(), AdminControlCenter() (+12 more)
+Cohesion: 0.11
+Nodes (19): PlatformIntelligence(), fmt(), fmtDate(), Milestone, ProjectDetail, ProjectDetailPage(), STATUS_MAP, AdminControlCenter() (+11 more)
 
 ### Community 105 - "CommandCenter.tsx"
 Cohesion: 0.07
-Nodes (22): AlertSev, CommandCenterMap, EOStatus, MINERVACommandCenter(), RealAlert, RealTarget, SEV, ST_COLORS (+14 more)
+Nodes (26): alertAge(), AlertSev, CommandCenterMap, EOStatus, MINERVACommandCenter(), RealAlert, RealTarget, SEV (+18 more)
 
 ### Community 106 - "LinearAsset"
 Cohesion: 0.13
@@ -1013,9 +1137,9 @@ Nodes (24): _booting, _bootstrap, build, _buildHome, createState, _deptCode, _ho
 Cohesion: 0.17
 Nodes (23): OnCreate, HWND, LPARAM, LRESULT, UINT, WPARAM, EnableFullDpiSupportIfAvailable(), HWND (+15 more)
 
-### Community 112 - "CommandCenterLive.tsx"
-Cohesion: 0.23
-Nodes (10): AlertsStrip(), CommandCenterLive(), ContextBanner(), DepartmentSummaryStrip(), fetchPendingReportCount(), fetchPendingWorkflowCount(), fetchSupervisedCount(), LiveCounterStrip() (+2 more)
+### Community 112 - "useUserStore"
+Cohesion: 0.31
+Nodes (8): CommandCenterLive(), DepartmentSummaryStrip(), fetchPendingReportCount(), fetchPendingWorkflowCount(), fetchSupervisedCount(), LiveCounterStrip(), deptStatusSummary(), useUserStore
 
 ### Community 113 - "gisUnifiedStore.ts"
 Cohesion: 0.15
@@ -1038,8 +1162,8 @@ Cohesion: 0.19
 Nodes (21): GET(), PATCH(), POST(), resolveEmpNo(), SUPERVISOR_ROLES, Circular, CircularAttachment, CircularType (+13 more)
 
 ### Community 118 - "useUserStore.ts"
-Cohesion: 0.08
-Nodes (26): EmployeeLocationTable(), Budget, BudgetAllocation, BudgetAllocationsPage(), BudgetTransfer, BudgetTransfersPage(), Employee, EMPTY_FORM (+18 more)
+Cohesion: 0.07
+Nodes (27): EmployeeLocationTable(), Budget, BudgetAllocation, BudgetAllocationsPage(), BudgetTransfer, BudgetTransfersPage(), Employee, EMPTY_FORM (+19 more)
 
 ### Community 119 - "AssetCenterPanelSections.tsx"
 Cohesion: 0.15
@@ -1050,8 +1174,8 @@ Cohesion: 0.15
 Nodes (17): DepartmentCard(), PHASE_COLORS, StatCard(), DB_DOMAIN_KEYS, DbStatus, MapStatus, Mod, PhaseNum (+9 more)
 
 ### Community 121 - "dependencies"
-Cohesion: 0.03
-Nodes (63): axios, clsx, gsap, html2canvas, ioredis, jspdf-autotable, lucide-react, mammoth (+55 more)
+Cohesion: 0.22
+Nodes (9): clsx, ioredis, dependencies, clsx, ioredis, three, @types/plotly.js, three (+1 more)
 
 ### Community 122 - "ContextResolver"
 Cohesion: 0.14
@@ -1078,8 +1202,8 @@ Cohesion: 0.22
 Nodes (20): actionPlanHtml(), buildExecutiveHtml(), buildHtml(), candidateHtml(), confidenceColor(), confidenceLabel(), detectTrendWorsening(), fieldCoordinatesHtml() (+12 more)
 
 ### Community 128 - "wells/page.tsx"
-Cohesion: 0.15
-Nodes (20): AggregatedRecord, aggregateRecords(), analyzeWells(), buildWellsFromSummary(), calcMTBF(), efficiencyColor(), forecastProduction(), ForecastRecord (+12 more)
+Cohesion: 0.16
+Nodes (21): AggregatedRecord, aggregateRecords(), analyzeWells(), buildWellsFromScadaSnapshot(), buildWellsFromSummary(), calcMTBF(), efficiencyColor(), generateWellHistory() (+13 more)
 
 ### Community 129 - "AssetCenterPanel"
 Cohesion: 0.23
@@ -1109,9 +1233,9 @@ Nodes (11): Account, CostCenter, emptyLine(), H, JELine, JournalEntriesPage(), a
 Cohesion: 0.14
 Nodes (13): CreatePayload, getCookieValue(), LeaveBalance, PersonnelRequest, PersonnelRequestsPage(), editRequest(), loadLeaveBalance(), loadRequests() (+5 more)
 
-### Community 136 - "SatIntelRightPanel.tsx"
-Cohesion: 0.04
-Nodes (79): ARABIC_KEY_CONFIGS, changePct(), ComparisonProps, fmt(), METRIC_LABELS, MetricKey, MultiSeriesProps, MultiTimeSeriesCharts() (+71 more)
+### Community 136 - "s12API.ts"
+Cohesion: 0.07
+Nodes (38): ARABIC_KEY_CONFIGS, changePct(), ComparisonProps, fmt(), METRIC_LABELS, MetricKey, MultiSeriesProps, MultiTimeSeriesCharts() (+30 more)
 
 ### Community 137 - "scoped_home_screen.dart"
 Cohesion: 0.10
@@ -1153,17 +1277,17 @@ Nodes (18): AenZaraValveReading, AirportValveReading, AshShwayrifFcsReading, asN
 Cohesion: 0.27
 Nodes (18): avg(), computeStatus(), detectLayout(), extractWaterQualityEngine(), findWqSheet(), isConductivityHeader(), isDayHeader(), isLocationName() (+10 more)
 
-### Community 147 - "ensureGovernanceSchema"
-Cohesion: 0.20
-Nodes (6): AccountabilityService, ApprovalService, DelegationService, ensureGovernanceSchema(), randomId(), WorkflowEngine
+### Community 147 - "core.ts"
+Cohesion: 0.10
+Nodes (19): AccountabilityService, ApprovalService, ApprovalStatus, AuthorityResolutionService, DelegationService, ensureGovernanceSchema(), GovernanceActor, ImmutableAuditService (+11 more)
 
 ### Community 148 - "Sentinel2Adapter"
 Cohesion: 0.15
 Nodes (9): Any, MINERVA Phase 9 — Real Sentinel-2 EO Adapter…, Add SAS tokens to asset hrefs using planetary_computer., Read a single band value (median of patch) from a COG url. Returns surface…, Sign the item, read required bands, compute indices., Extract real spectral indices (NDMI, NDVI, NDWI) for a point location from…, Return a time-series of spectral indices for a point. Each entry: {"date": str,…, Return the most recent valid observation. (+1 more)
 
 ### Community 149 - "build"
-Cohesion: 0.08
-Nodes (23): build, appId, copyright, directories, extraResources, linux, mac, productName (+15 more)
+Cohesion: 0.11
+Nodes (19): build, appId, copyright, directories, extraResources, linux, mac, productName (+11 more)
 
 ### Community 150 - "material-requests/[id]/action/route.ts"
 Cohesion: 0.16
@@ -1178,12 +1302,12 @@ Cohesion: 0.17
 Nodes (17): AdminReportsPanel(), AdminReportsPanelProps, AggData, buildAgg(), buildNarrative(), buildPrintHtml(), getHeaders(), getPeriodLabel() (+9 more)
 
 ### Community 153 - "org-structure/page.tsx"
-Cohesion: 0.16
-Nodes (17): DEFAULT_DEPARTMENTS, DEFAULT_SECTIONS, Department, Employee, ORG_ROLE_COLORS, ORG_ROLE_LABELS, OrgStructurePage(), assignManager() (+9 more)
+Cohesion: 0.13
+Nodes (20): ActivateContent(), PageStatus, DEFAULT_DEPARTMENTS, DEFAULT_SECTIONS, Department, Employee, ORG_ROLE_COLORS, ORG_ROLE_LABELS (+12 more)
 
 ### Community 154 - "CorrosionInbox.tsx"
-Cohesion: 0.15
-Nodes (15): CorrosionInbox(), PRIORITY_COLOR, PRIORITY_LABEL, ResultsForm(), STATUS_LABEL, WOCard(), MaintainTabs(), DispatchRecord (+7 more)
+Cohesion: 0.16
+Nodes (14): CorrosionInbox(), PRIORITY_COLOR, PRIORITY_LABEL, ResultsForm(), STATUS_LABEL, WOCard(), DispatchRecord, useWorkOrderStore (+6 more)
 
 ### Community 155 - "ImportButton.tsx"
 Cohesion: 0.14
@@ -1213,9 +1337,9 @@ Nodes (12): NetworkEdge, Any, Enum, str, MINERVA Phase 11 — Network Intelligen
 Cohesion: 0.08
 Nodes (25): dom, dom.iterable, esnext, next-env.d.ts, .next/types/**/*.ts, .restore_backups, **/*.ts, **/*.tsx (+17 more)
 
-### Community 162 - "auto-check/route.ts"
-Cohesion: 0.18
-Nodes (16): alertBbox(), GET(), GIS_DIR, MOBILE_DIR, NOTIF_FILE, NOTIFY_ROLES, POST(), readJson() (+8 more)
+### Community 162 - "SceneListItem"
+Cohesion: 0.06
+Nodes (43): ActiveView, ArchiveScene, LINE_TYPES, Project, ProjectStatus, ProjectType, STATUS_CONFIG, TimelinePoint (+35 more)
 
 ### Community 163 - "intelligence/performance/page.tsx"
 Cohesion: 0.16
@@ -1254,8 +1378,8 @@ Cohesion: 0.17
 Nodes (14): AdminStats, ApprovalsPanel(), CorrespondencePanel(), CorrosionManagerPage(), getAuthHeader(), getHeaders(), InviteForm, InviteResponse (+6 more)
 
 ### Community 173 - "ExpenseForm.tsx"
-Cohesion: 0.18
-Nodes (12): Expense, ExpenseCategory, AssetOption, Budget, ExpenseForm(), ExpenseFormData, ExpenseFormProps, getTenantHeaders() (+4 more)
+Cohesion: 0.26
+Nodes (10): AssetOption, Budget, ExpenseForm(), ExpenseFormData, ExpenseFormProps, getTenantHeaders(), AssetLinkContext, buildAssetLinkPayload() (+2 more)
 
 ### Community 174 - "EmployeesPage"
 Cohesion: 0.23
@@ -1274,8 +1398,8 @@ Cohesion: 0.17
 Nodes (14): cohColor(), dispColor(), HistoricalFile, HistoricalJob, Hotspot, InSARMap(), InSARPanel(), InSARResult (+6 more)
 
 ### Community 178 - "ReportCharts.tsx"
-Cohesion: 0.14
-Nodes (10): AreaSeries, DonutSlice, HBarItem, HorizontalBarChart(), LineSeries, PIE_COLORS, StackSeries, TS (+2 more)
+Cohesion: 0.13
+Nodes (11): AreaSeries, C, DonutSlice, HBarItem, HorizontalBarChart(), LineSeries, PIE_COLORS, StackedBarChart() (+3 more)
 
 ### Community 179 - "AssetDigitalTwin.tsx"
 Cohesion: 0.17
@@ -1397,21 +1521,21 @@ Nodes (7): FAULT_CODES, mockTeams, mockWorkOrders, newSupportRequest, suggestedT
 Cohesion: 0.24
 Nodes (12): DATA_FILE, DELETE(), GET(), PATCH(), readSessions(), writeSessions(), DATA_FILE, DesignSession (+4 more)
 
-### Community 209 - "daysAgo"
-Cohesion: 0.22
-Nodes (10): DEFAULT_COLLECTIONS, dynamic, POST(), runtime, fetchPower(), GET(), POST(), PowerResponse (+2 more)
+### Community 209 - "today"
+Cohesion: 0.23
+Nodes (11): DEFAULT_COLLECTIONS, dynamic, POST(), runtime, fetchPower(), GET(), POST(), PowerResponse (+3 more)
 
 ### Community 210 - "DSP Phase 1 Final Status: Tenant Context / Tenant Isolation"
 Cohesion: 0.14
 Nodes (13): 1. What Was Fixed, 2. What Was Verified, 3. Remaining Findings, 4. Known Unrelated Issues, 5. Security Conclusion, CANNOT CONFIRM, DSP Phase 1 Final Status: Tenant Context / Tenant Isolation, FIXED (+5 more)
 
-### Community 211 - "seed-dev-data.ts"
-Cohesion: 0.33
-Nodes (10): GET(), POST(), resolveActor(), resolveTenantId(), listPersonnelRequests(), listPersonnelRequestsForRequester(), ensureNotProduction(), main() (+2 more)
+### Community 211 - "listPersonnelRequests"
+Cohesion: 0.62
+Nodes (6): GET(), POST(), resolveActor(), resolveTenantId(), listPersonnelRequests(), listPersonnelRequestsForRequester()
 
 ### Community 212 - "ImportButton"
-Cohesion: 0.18
-Nodes (11): Contract, ContractsPage(), getTenantId(), EMPTY, getTenantId(), Grade, GradesPage(), getTenantId() (+3 more)
+Cohesion: 0.13
+Nodes (13): Expense, ExpenseCategory, Contract, ContractsPage(), getTenantId(), EMPTY, getTenantId(), Grade (+5 more)
 
 ### Community 213 - "forecast/page.tsx"
 Cohesion: 0.20
@@ -1441,13 +1565,13 @@ Nodes (10): AppDelegate, Any, Bool, AppDelegate, Bool, FlutterAppDelegate, Flutt
 Cohesion: 0.22
 Nodes (13): asNum(), asNumOrText(), detectDayColumnBySequence(), detectSheetName(), extractTazEngine(), MeasVal, normalizeText(), Ps1StationReading (+5 more)
 
-### Community 220 - "core.ts"
-Cohesion: 0.15
-Nodes (11): ApprovalStatus, GovernanceActor, ImmutableAuditService, isAllowedWorkflowTransition(), listGovernanceAudit(), WORKFLOW_TRANSITIONS, WorkflowStatus, appendSecurityAudit() (+3 more)
+### Community 220 - "auth-tokens.ts"
+Cohesion: 0.12
+Nodes (24): BOOTSTRAP_FILE, POST(), POST(), POST(), RefreshUserRow, applySessionCookies(), POST(), AuthTenantContext (+16 more)
 
-### Community 221 - "permissions.ts"
-Cohesion: 0.19
-Nodes (8): AuthorityResolutionService, HardcodedPermissionProvider, hasPermission(), Permission, PERMISSION_DOMAIN_DEPTS, PermissionProvider, ROLE_PERMISSIONS, UserRole
+### Community 221 - "organization-context.ts"
+Cohesion: 0.12
+Nodes (19): buildCapabilities(), EffectiveRole, normalizeAssignmentSources(), normalizeCode(), normalizeRole(), normalizeSection(), OrganizationAssignmentSource, OrganizationAssignmentType (+11 more)
 
 ### Community 222 - "pic/types.ts"
 Cohesion: 0.14
@@ -1462,8 +1586,8 @@ Cohesion: 0.15
 Nodes (7): FieldVerification, GroundTruthStore, Path, نتيجة تحقق ميداني واحد., هل يمكن إضافة هذه الملاحظة للـ Baseline؟, مخزن بيانات التحقق الميداني. Phase 1: تخزين + إحصاءات فقط. Phase 4: يُطلق…, دقة النظام لحدث معين بناءً على التحقق الميداني.
 
 ### Community 225 - "leave-request/route.ts"
-Cohesion: 0.29
-Nodes (12): calcDays(), DATA_DIR, GET(), LEAVE_LABELS, leaveFile(), LeaveRequest, LeaveStatus, PATCH() (+4 more)
+Cohesion: 0.27
+Nodes (13): calcDays(), DATA_DIR, GET(), LEAVE_LABELS, leaveFile(), LeaveRequest, LeaveStatus, PATCH() (+5 more)
 
 ### Community 226 - "buildings/route.ts"
 Cohesion: 0.24
@@ -1482,8 +1606,8 @@ Cohesion: 0.19
 Nodes (12): CAT_CONFIG, compact(), deriveRisks(), ExecData, FinData, FinJEProject, getTenantId(), RiskCategory (+4 more)
 
 ### Community 230 - "projects/list/page.tsx"
-Cohesion: 0.20
-Nodes (5): Project, MapLocationPicker(), MapLocationPickerProps, createProjectBoundary(), formatCurrency()
+Cohesion: 0.13
+Nodes (10): Project, emptyForm, ProjectSitesContent(), Site, SITE_STATUSES, SITE_TYPES, MapLocationPicker(), MapLocationPickerProps (+2 more)
 
 ### Community 231 - "collections/page.tsx"
 Cohesion: 0.17
@@ -1506,8 +1630,8 @@ Cohesion: 0.22
 Nodes (9): COLOR_MAP, CreatedResult, DEPARTMENTS, InstitutionsPage(), getToken(), handleSubmit(), loadTenants(), toggleStatus() (+1 more)
 
 ### Community 236 - "owner/page.tsx"
-Cohesion: 0.15
-Nodes (7): ApproveResult, OwnerIdentity, PlatformAssistant, ProvisionedCredential, ProvisionedDepartmentBundle, TenantProvisioningPackage, TenantRequest
+Cohesion: 0.14
+Nodes (8): ApproveResult, OwnerIdentity, PlatformAssistant, PlatformTenant, ProvisionedCredential, ProvisionedDepartmentBundle, TenantProvisioningPackage, TenantRequest
 
 ### Community 237 - "[...params]/route.ts"
 Cohesion: 0.22
@@ -1538,8 +1662,8 @@ Cohesion: 0.22
 Nodes (10): apply_clahe(), fetch_sh_tile(), fuse_sar_optical(), get_cdse_token(), png_to_numpy(), Contrast Limited Adaptive Histogram Equalization — تحسين التباين, 4× bicubic upscale + unsharp masking — رفع الدقة الافتراضية, الدمج: 1. حوّل RGB إلى LAB color space 2. أضف SAR كـ texture layer على قناة L… (+2 more)
 
 ### Community 244 - "[...path]/route.ts"
-Cohesion: 0.36
-Nodes (13): buildBackendApiUrl(), DELETE(), fetchWithBackendFallback(), forwardWithBody(), GET(), PATCH(), POST(), PUT() (+5 more)
+Cohesion: 0.39
+Nodes (11): buildBackendApiUrl(), DELETE(), fetchWithBackendFallback(), forwardWithBody(), GET(), PATCH(), POST(), PUT() (+3 more)
 
 ### Community 245 - "cost-centers/page.tsx"
 Cohesion: 0.21
@@ -1573,9 +1697,9 @@ Nodes (9): Reading, ReadingCard(), ReadingsApprovalPage(), handleApprove(), hand
 Cohesion: 0.20
 Nodes (11): AUDIENCE, FAQ_ITEMS, FEATURES, HOW_STEPS, INSTALL_STEPS, InstallPromptEvent, MarketingPage(), markInstalled() (+3 more)
 
-### Community 253 - "projects/[id]/page.tsx"
-Cohesion: 0.32
-Nodes (6): fmt(), fmtDate(), Milestone, ProjectDetail, ProjectDetailPage(), STATUS_MAP
+### Community 253 - "تقرير تدقيق معمارية الهوية والتنظيم — DSP"
+Cohesion: 0.07
+Nodes (26): 10. ما نجمّده, 11. المعمارية النهائية المقترحة, 12. دورة المستخدم المقترحة, 13. دورة إضافة إدارة لاحقًا, 14. الدخول المقترح, 15. خطة التنفيذ, 16. تقدير التوكن, 17. استراتيجية أقل استهلاك للتوكن (+18 more)
 
 ### Community 254 - "wWinMain"
 Cohesion: 0.23
@@ -1597,13 +1721,13 @@ Nodes (5): Any, MINERVA Phase 9 — Real Sentinel-1 SAR Adapter…, Read linear 
 Cohesion: 0.17
 Nodes (7): ObservationBundle, Signal Abstraction Layer — core data model. المبدأ: Observation يحمل Physical…, وحدة البيانات الأساسية في MINERVA. لا تحمل اسم القمر الصناعي، بل المعنى…, مجموعة ملاحظات في نفس الوقت التقريبي لأصل واحد. هذا هو المدخل للـ Anomaly…, قاموس: signal_id → value, قاموس: signal_id → quality_score, SignalObservation
 
-### Community 259 - "monitoring/route.ts"
-Cohesion: 0.36
-Nodes (10): GET(), POST(), resolveEmpNo(), SUPERVISOR_ROLES, getMonitoringTeam(), getMonitoringTeams(), getPendingMonitoringReadings(), monitoringTeamsFile() (+2 more)
+### Community 259 - "DSP Organization & Workspace Architecture Plan"
+Cohesion: 0.07
+Nodes (27): 11. Module Activation Model, 12. Manager / Section Head Model, 13. Employee Mobile Model, 14. Desktop / PWA Model, 15. Authorization Integration, 18. Rollback Strategy, 20. Files That Would Eventually Need Modification, 21. Files That MUST NOT Be Modified in First Implementation Phase (+19 more)
 
 ### Community 260 - "parts-request/route.ts"
-Cohesion: 0.35
-Nodes (10): GET(), PATCH(), POST(), resolveEmpNo(), SUPERVISOR_ROLES, getPartsRequests(), getPartsRequestsByWO(), partsFile() (+2 more)
+Cohesion: 0.26
+Nodes (13): GET(), PATCH(), POST(), resolveEmpNo(), SUPERVISOR_ROLES, GET(), resolveEmpNo(), getPartsRequests() (+5 more)
 
 ### Community 261 - "terrain3d/route.ts"
 Cohesion: 0.25
@@ -1662,12 +1786,12 @@ Cohesion: 0.20
 Nodes (5): يبحث عن حالات تاريخية تشبه الشذوذ الحالي. يُقارن z-scores signatures., خلية ذاكرة لموقع جغرافي محدد (geohash)., كلما تكرر الحدث في هذا الموقع، كلما ارتفعت درجة الاشتباه., يُعيد معامل تعديل الـ Prior للحدث بناءً على التاريخ. > 1.0: هذا الموقع يميل…, SpatialMemoryCell
 
 ### Community 275 - "fault-report/route.ts"
-Cohesion: 0.40
-Nodes (9): GET(), PATCH(), POST(), resolveEmpNo(), faultFile(), getFaultReports(), getFaultReportsByEmployee(), saveFaultReport() (+1 more)
+Cohesion: 0.38
+Nodes (10): GET(), PATCH(), POST(), resolveEmpNo(), faultFile(), getFaultReports(), getFaultReportsByEmployee(), getOpenFaultReports() (+2 more)
 
-### Community 276 - "wo-chat/route.ts"
-Cohesion: 0.47
-Nodes (9): GET(), PATCH(), POST(), resolveEmpNo(), chatFile(), countUnreadMessages(), getChatMessages(), markMessagesRead() (+1 more)
+### Community 276 - "Feature Specification: Tenant Activation and Organization Workspace"
+Cohesion: 0.08
+Nodes (24): 11. Authorization and Workspace Resolution, 12. Security Boundary, 13. Acceptance Criteria, 14. Success Criteria, 15. Edge-Case Classification, 16. Open Questions Requiring Approval, 17. Future Considerations, 18. Repository Evidence Boundary (+16 more)
 
 ### Community 277 - "gas-monitor/route.ts"
 Cohesion: 0.29
@@ -1705,9 +1829,9 @@ Nodes (10): ACTIVE_FAULTS, buildPredictions(), buildRCA(), classifyFault(), comp
 Cohesion: 0.22
 Nodes (9): CStatus, CType, Customer, CustomersPage(), emptyForm, getTenantId(), STATUS_COLORS, STATUS_LABELS (+1 more)
 
-### Community 286 - "users/page.tsx"
-Cohesion: 0.22
-Nodes (7): DEPT_OPTIONS, INVITABLE_ROLES, InviteResult, OrgUser, ROLE_COLORS, ROLE_LABELS, UsersPage()
+### Community 286 - "departments/route.ts"
+Cohesion: 0.08
+Nodes (34): DB_CFG, GET(), ORG_ROLES_FILE, POST(), readOrgRoles(), DEPT_OPTIONS, INVITABLE_ROLES, InviteResult (+26 more)
 
 ### Community 287 - "pressure-zones/page.tsx"
 Cohesion: 0.22
@@ -1745,9 +1869,9 @@ Nodes (8): DATA_DIR, DELETE(), getFile(), getTenantId(), PATCH(), PUT(), readPha
 Cohesion: 0.31
 Nodes (7): Budget, BudgetsPage(), getTenantId(), BudgetForm(), BudgetFormData, BudgetFormProps, getTenantHeaders()
 
-### Community 296 - "GisLayerManager.tsx"
-Cohesion: 0.22
-Nodes (10): CATEGORY_LABELS, CATEGORY_ORDER, CategoryGroup(), GisLayerManager(), LayerRow(), GisLayerManager, LiveLayersSection(), LAYER_REGISTRY (+2 more)
+### Community 296 - "LeftPanel.tsx"
+Cohesion: 0.10
+Nodes (30): CATEGORY_LABELS, CATEGORY_ORDER, CategoryGroup(), GisLayerManager(), LayerRow(), GisLayerManager, ASSET_TYPE_COLORS, CATEGORY_LABELS (+22 more)
 
 ### Community 297 - "briefing/page.tsx"
 Cohesion: 0.36
@@ -1813,17 +1937,17 @@ Nodes (8): build, InstallScreen, onScopeSelected, _scopes, package:flutter/mater
 Cohesion: 0.39
 Nodes (8): asArray(), CtrlEmployee, CtrlMember, CtrlTeam, fetchJson(), getAssignedCtrlMonitoringTeams(), norm(), resolveEmployeeIdCandidates()
 
-### Community 313 - "corrosion-workflow-store.ts"
-Cohesion: 0.22
-Nodes (4): FieldTeamMember, FieldTeamRecord, MonthlyPhaseRecord, MonthlyPhaseStatus
+### Community 313 - "DSP Organization & Workspace Implementation Readiness Report"
+Cohesion: 0.09
+Nodes (21): 10. Mobile Architecture Validation, 11. Desktop / PWA Validation, 12. Database Impact Assessment, 13. C-01 → C-22 Final Classification, 14. Remaining Blockers, 15. CANNOT CONFIRM Items, 16. Incremental Implementation Order, 17. Required Tests (+13 more)
 
 ### Community 314 - "wellFieldsPumpEngine.ts"
 Cohesion: 0.36
 Nodes (8): asNum(), detectSheetName(), extractWellFieldsPumpEngine(), normalizeText(), pickColumn(), PumpFieldGroupReading, WellFieldsPumpEngineOutput, WellFieldsPumpReading
 
-### Community 315 - "chat/route.ts"
-Cohesion: 0.46
-Nodes (7): chatFile(), DATA_DIR, GET(), POST(), readMessages(), resolveEmpNo(), writeMessages()
+### Community 315 - "DSP Organization & Workspace Master Assessment"
+Cohesion: 0.10
+Nodes (20): 14. Current Frontend Relationships, 18. Missing Components, 19. Recommended Target Architecture, 1. Executive Summary, 20. Recommended Onboarding Flow, 21. Recommended Manager Login Flow, 22. Recommended Employee Mobile Flow, 24. Recommended Workspace Strategy (+12 more)
 
 ### Community 316 - "requests/[id]/route.ts"
 Cohesion: 0.83
@@ -1853,9 +1977,9 @@ Nodes (7): DATA_DIR, GET(), getFile(), getTenantId(), POST(), readOrders(), writ
 Cohesion: 0.29
 Nodes (7): AnnualPlan, AnnualPlanTab(), EMPTY_FORM, FormData, getHeaders(), MONTHS, STATUS_LABEL
 
-### Community 323 - "clientTenantHeaders.ts"
-Cohesion: 0.16
-Nodes (21): CP_TYPES, CPInstallWOCreator(), getHeaders(), MANAGEMENT_TARGETS, parseApiError(), Props, SECTION_TARGETS, AdminStats (+13 more)
+### Community 323 - "OperationalContextSync.tsx"
+Cohesion: 0.13
+Nodes (11): JoinInboxSummary, MODULE_LABELS, NotificationBell(), NotifItem, NotifSummary, SEV_ICON, OperationalContextSync(), resolveTenantId() (+3 more)
 
 ### Community 324 - "MonthlyPhasesTab.tsx"
 Cohesion: 0.32
@@ -1869,9 +1993,9 @@ Nodes (7): ACTIONS_BY_STATUS, FinancePayrollPage(), formatCurrency(), PayrollCyc
 Cohesion: 0.29
 Nodes (7): Assignment, AssignmentsPage(), EmpRef, EMPTY, getTenantId(), PosRef, ProjRef
 
-### Community 327 - "PipelineLinearMap.tsx"
-Cohesion: 0.22
-Nodes (7): ChartPoint, hexToRgba(), PipelineData, PipelineLinearMap(), RISK_COLOR, RISK_LABEL, SessionData
+### Community 327 - "entry/page.tsx"
+Cohesion: 0.19
+Nodes (14): DashboardLayout(), CAPABILITY_CARDS, EntryPage(), IPE, KPI_ITEMS, Window, LoginPanel(), PANEL_STYLE (+6 more)
 
 ### Community 328 - "reports/operations/page.tsx"
 Cohesion: 0.29
@@ -1906,8 +2030,8 @@ Cohesion: 0.32
 Nodes (8): State, DsfApp, _DsfAppState, LoginScreen, _LoginScreenState, ScopedHomeScreen, _ScopedHomeScreenState, StatefulWidget
 
 ### Community 336 - "ObjectDetectionPanel.tsx"
-Cohesion: 0.25
-Nodes (5): ALL_CLASSES, CLASS_CFG, Detection, DetectionResult, Props
+Cohesion: 0.22
+Nodes (6): ALL_CLASSES, CLASS_CFG, Detection, DetectionResult, Props, S2_DEFAULT_CLASSES
 
 ### Community 337 - "SatelliteTrendPanel.tsx"
 Cohesion: 0.29
@@ -1915,7 +2039,7 @@ Nodes (6): IndicatorId, INDICATORS, Props, SatelliteTrendPanel(), TrendPoint, Tr
 
 ### Community 338 - "WaterScannerPanel.tsx"
 Cohesion: 0.25
-Nodes (7): DBAsset, Props, ScanMode, ScanResult, SEV_CONFIG, Severity, WaterScannerPanel()
+Nodes (6): DBAsset, Props, ScanMode, ScanResult, SEV_CONFIG, Severity
 
 ### Community 339 - "maintenance/operations/page.tsx"
 Cohesion: 0.32
@@ -1973,9 +2097,9 @@ Nodes (6): emptyForm(), getTenantId(), STATUS_LABELS, Supplier, SUPPLIER_TYPES, 
 Cohesion: 0.38
 Nodes (6): DashStats, DEFAULT_STATS, fmt(), getHeaders(), ProjectsDashboardPage(), load()
 
-### Community 356 - "arcgisParity.ts"
-Cohesion: 0.24
-Nodes (9): ArcGisParityBaseline, ArcGisParityResult, AuditAxisStatus, BASELINE, CanonicalKpiForParity, evaluateArcGisParity(), FullAuditSnapshotForParity, statusPoints() (+1 more)
+### Community 356 - "3. Canonical Domain Model"
+Cohesion: 0.11
+Nodes (18): 3.10 ManagerAssignment, 3.11 SectionHeadAssignment, 3.12 EffectiveRole, 3.13 PermissionSet, 3.14 DataScope, 3.15 WorkspaceContext, 3.16 DashboardContext, 3.17 AppScope (+10 more)
 
 ### Community 358 - "PipelineRouteEditor.tsx"
 Cohesion: 0.29
@@ -2017,9 +2141,9 @@ Nodes (6): APPS, buildOne(), main(), parseArgs(), sanitizeId(), targetFor()
 Cohesion: 0.53
 Nodes (5): ALLOWED_BY_ROLE, normalizeRole(), POST(), resolveActor(), resolveTenantId()
 
-### Community 368 - "approve/route.ts"
-Cohesion: 0.53
-Nodes (5): DEPT_STRUCTURE, genPassword(), hashPw(), insertUser(), POST()
+### Community 368 - "Blocker list"
+Cohesion: 0.12
+Nodes (16): Blocker list, C-01 — Selected tenant modules are not reliably persisted, C-02 — Approval route provisions all standard departments regardless of approved selection, C-03 — Tenant activation authority is distributed across multiple representations, C-08 — Manager and section-head assignment authority is distributed, C-09 — HR and job-title inference may conflict with authorization authority, C-15 — Relational RBAC / organization tables cannot be confirmed as active authority, C-20 — External backend enforcement cannot be confirmed from repository evidence (+8 more)
 
 ### Community 369 - "field-teams/[id]/route.ts"
 Cohesion: 0.60
@@ -2081,9 +2205,9 @@ Nodes (5): getTenantHeaders(), ProjectForm(), ProjectFormData, ProjectFormProps,
 Cohesion: 0.40
 Nodes (5): Asset, getTenantHeaders(), WorkOrderForm(), WorkOrderFormData, WorkOrderFormProps
 
-### Community 384 - "aiAPI.ts"
-Cohesion: 0.22
-Nodes (8): AskRequest, AskResponse, BrainAction, BrainAlert, BrainEntity, EvidenceRecord, ModelsStatus, ReportRequest
+### Community 384 - "DSP Organization & Workspace Architecture Assessment"
+Cohesion: 0.12
+Nodes (15): 10.1 Login-to-experience sequence, 10. Frontend Relationships and Classification, 11. Conflicts, 12. Reusable Components, 13. Missing Components, 16. Desktop Strategy, 17. Mobile Strategy, 19. Risks (+7 more)
 
 ### Community 385 - "nsis"
 Cohesion: 0.33
@@ -2165,9 +2289,9 @@ Nodes (4): ChildAsset, getTenantHeader(), PrincipalAsset, SharedAssetsPanel()
 Cohesion: 0.60
 Nodes (4): createWorkOrderNumber(), DualWOCreator(), getHeaders(), Props
 
-### Community 408 - "finance/manager/page.tsx"
-Cohesion: 0.40
-Nodes (3): mgmtLinks, monitoringLinks, sections
+### Community 408 - "ServiceLayerFeaturesPanel.tsx"
+Cohesion: 0.21
+Nodes (12): FacilityType, LAYER_TEMPLATES, LayerTemplate, Props, AddPointModePayload, FACILITY_LABELS, getLayerTemplate(), getTemplate() (+4 more)
 
 ### Community 409 - "fleet/manager/page.tsx"
 Cohesion: 0.40
@@ -2197,9 +2321,9 @@ Nodes (4): getTenantId(), ProjectBudget, ProjectBudgetPage(), ProjectExpense
 Cohesion: 0.40
 Nodes (3): mgmtLinks, monitoringLinks, sections
 
-### Community 417 - "engineering/page.tsx"
-Cohesion: 0.29
-Nodes (4): assetLinks, CardDef, supportLinks, workspaceLinks
+### Community 417 - "16. Conflicts"
+Cohesion: 0.13
+Nodes (15): 16. Conflicts, Conflict A — Duplicate tenant sources, Conflict B — Duplicate department/module sources, Conflict C — Onboarding selection is not persisted by the live request route, Conflict D — Approval provisions every module, Conflict E — Activation has multiple state stores, Conflict F — Standard sections have duplicate IDs and storage paths, Conflict G — User department/section fields are direct and singular (+7 more)
 
 ### Community 418 - "documentation-hub/page.tsx"
 Cohesion: 0.50
@@ -2285,13 +2409,13 @@ Nodes (3): AssetCategoriesPage(), AssetCategory, getTenantId()
 Cohesion: 0.67
 Nodes (3): ContractsOverview(), getTenantId(), Summary
 
-### Community 446 - "ProjectSmartSidebar.tsx"
-Cohesion: 0.40
-Nodes (5): AIInsight, Project, ProjectDetails, ProjectSmartSidebarProps, RelatedDataCounts
+### Community 446 - "middleware.ts"
+Cohesion: 0.23
+Nodes (14): getDefaultRouteForScope(), AuthTokenClaims, getHomeRoute(), ROLE_LEVEL, buildCookieVerifiedHeaders(), buildVerifiedHeaders(), config, headersFromVerifiedClaims() (+6 more)
 
-### Community 448 - "gisActionBridge.ts"
-Cohesion: 0.53
-Nodes (5): bridgeGISResult(), buildAlertMessage(), GISAnalysisResult, resolveAlertType(), useGISActionBridge()
+### Community 448 - "PHASE 0 — تقرير التنفيذ النهائي"
+Cohesion: 0.13
+Nodes (15): 1. ملفات المسارات المجمدة الجديدة, 2. ملفات المسارات المعدلة, 3. ملفات التكوين والتوثيق, PHASE 0 — تقرير التنفيذ النهائي, PHASE 1 — نموذج المؤسسة والإدارات والأقسام, ✅ اختبار الإغلاق, 📈 الخطوات التالية, ✨ الخلاصة (+7 more)
 
 ### Community 450 - "payroll-config/page.tsx"
 Cohesion: 0.67
@@ -2349,25 +2473,397 @@ Nodes (3): detectDegradation(), ELECTRICAL, PUMPS
 Cohesion: 0.67
 Nodes (3): Department, DepartmentsPage(), getTenantId()
 
+### Community 564 - "8. Key Entities and Conceptual Relationships"
+Cohesion: 0.13
+Nodes (15): 8. Key Entities and Conceptual Relationships, Access / Provisioning Code, Conceptual relationship, Dashboard, Data Scope, Permission / Capability, Platform Module Catalog, Role (+7 more)
+
+### Community 565 - "DSP Canonical Organization Context Architecture"
+Cohesion: 0.14
+Nodes (13): 11. Desktop/PWA Context, 12. Legacy Compatibility Strategy, 13. C-01 -> C-22 Decision Matrix, 15. Failure / Fail-Closed Rules, 16. CANNOT CONFIRM Items, 17. Implementation Dependencies, 5. Source of Truth Matrix, 7. Security Boundary and Phase 1 Compatibility (+5 more)
+
+### Community 569 - "PHASE 0 — توثيق المسارات المجمدة والفعالة"
+Cohesion: 0.14
+Nodes (14): ❌ `/api/auth/device-activate` — تفعيل الجهاز, ❌ `/api/auth/google/owner/callback` — رد الاتصال OAuth, ❌ `/api/auth/google/owner/start` — بداية Google OAuth, ⚠️ `/api/auth/mobile/*` — طلبات الوصول الجوال, ❌ `/api/auth/register` — تسجيل عام, PHASE 0 — توثيق المسارات المجمدة والفعالة, اختبار الإغلاق — متطلبات PHASE 0, الخطوات التالية — PHASE 1 (+6 more)
+
+### Community 570 - "leave-approval/route.ts"
+Cohesion: 0.30
+Nodes (11): DATA_DIR, GET(), LEAVE_LABELS, leaveFile(), nextStatusForApproval(), POST(), readLeaves(), requiredStatusForReviewer() (+3 more)
+
+### Community 571 - "nominations/route.ts"
+Cohesion: 0.27
+Nodes (10): GET(), resolveTenantId(), GET(), NOMINATOR_ROLES, POST(), resolveActor(), resolveTenantId(), auditFile() (+2 more)
+
+### Community 572 - "seed-dev-data.ts"
+Cohesion: 0.33
+Nodes (10): GET(), POST(), resolveTenantId(), createMaterialRequest(), getDepartmentTemplates(), listMaterialRequests(), ensureNotProduction(), main() (+2 more)
+
+### Community 573 - "DSP Phase 2 — Organization Activation & Workspace Blueprint"
+Cohesion: 0.17
+Nodes (11): 11. Gap Analysis, 14. Required Changes (Design Scope Only), 17. Authentication Impact, 19. Implementation Phases (Future Work), 21. Final Recommendation, 2.1 Recommended resolution contract, 2. Target State, Bottom line (+3 more)
+
+### Community 574 - "18. Recommended Implementation Sequence"
+Cohesion: 0.18
+Nodes (11): 18. Recommended Implementation Sequence, Phase A — Evidence and canonical model, Phase B — Read-only context resolver, Phase C — Onboarding activation persistence, Phase D — Selective tenant provisioning, Phase E — Manager and section-head assignment, Phase F — Workspace resolver, Phase G — Dashboard integration (+3 more)
+
+### Community 576 - "16. Implementation Phases"
+Cohesion: 0.18
+Nodes (11): 16. Implementation Phases, Phase 0 — Architecture contracts only, Phase 1 — Read-only Organization Context Resolver, Phase 2 — Tenant onboarding and module activation, Phase 3 — Manager and section-head assignment, Phase 4 — Workspace resolution, Phase 5 — Dashboard integration, Phase 6 — Employee mobile onboarding and approval (+3 more)
+
+### Community 577 - "6. Canonical Resolution Pipeline"
+Cohesion: 0.20
+Nodes (10): 6. Canonical Resolution Pipeline, Stage 1: Authenticated User, Stage 2: Verified Tenant Context, Stage 3: Tenant Module Activation, Stage 4: Approved Organizational Assignment, Stage 5: Effective Role, Stage 6: Permissions / Capabilities, Stage 7: Data Scope (+2 more)
+
+### Community 578 - "PHASE 2 — الهوية والأدوار والدعوات"
+Cohesion: 0.20
+Nodes (10): PHASE 2 — الهوية والأدوار والدعوات, اختبار الإغلاق, الأدوار الرسمية, التقدير, الملفات المرجحة, الهدف, تحقق التنفيذ, سجل التنفيذ الحالي (+2 more)
+
+### Community 579 - "phase4-unified-login.test.ts"
+Cohesion: 0.20
+Nodes (6): activeTenant, credentials, otherTenant, suspendedTenant, TenantFixture, UserFixture
+
+### Community 580 - "needs/route.ts"
+Cohesion: 0.36
+Nodes (8): findDepartmentsWithoutManager(), GET(), ORG_ROLES_FILE, POST(), PROPOSER_ROLES, resolveActor(), resolveTenantId(), listTrainingNeeds()
+
+### Community 581 - "خطة متابعة تنفيذ الهوية والتنظيم — DSP"
+Cohesion: 0.22
+Nodes (6): إجمالي التقدير, القرارات المعتمدة, بوابة الموافقة, خطة متابعة تنفيذ الهوية والتنظيم — DSP, سجل التنفيذ, مؤشرات الحالة
+
+### Community 582 - "Classification Summary"
+Cohesion: 0.22
+Nodes (6): ADAPT, CANNOT CONFIRM, Classification Summary, DSP Organization & Workspace Conflict Matrix, KEEP, LEGACY / TRANSITION
+
+### Community 583 - "26. Migration Strategy"
+Cohesion: 0.22
+Nodes (9): 26. Migration Strategy, Stage 0 — Freeze and verify, Stage 1 — Read-only activation projection, Stage 2 — Onboarding alignment, Stage 3 — Selective provisioning, Stage 4 — Workspace resolver, Stage 5 — Mobile assignment/capability adoption, Stage 6 — One desktop runtime (+1 more)
+
+### Community 585 - "13. Conflict Map"
+Cohesion: 0.22
+Nodes (9): 13. Conflict Map, Conflict 1 — Selected departments are not persisted by the live request route, Conflict 2 — Approval provisions all modules, Conflict 3 — Activation has multiple representations, Conflict 4 — Scope is confused with activation and authorization, Conflict 5 — Standard sections are duplicated, Conflict 6 — Department can be supplied by the mobile requester, Conflict 7 — Manager role is inferred from multiple sources (+1 more)
+
+### Community 586 - "UI Requirements"
+Cohesion: 0.22
+Nodes (9): 7. Requirements, Department Manager, Employee Mobile, Functional Requirements, Institution Administration, Institution Registration, Section Head, Security Requirements (+1 more)
+
+### Community 587 - "PHASE 3 — العزل الأمني ونطاق البيانات"
+Cohesion: 0.25
+Nodes (8): PHASE 3 — العزل الأمني ونطاق البيانات, اختبار الإغلاق, التقدير, الملفات المرجحة, الهدف, تحقق التنفيذ الحالي, قاعدة البيانات, نطاق التنفيذ
+
+### Community 598 - "PHASE 4 — الدخول الموحد ودورة المؤسسة"
+Cohesion: 0.25
+Nodes (8): PHASE 4 — الدخول الموحد ودورة المؤسسة, اختبار الإغلاق, التقدير, الدخول النهائي, الملفات المرجحة, الهدف, قاعدة البيانات, نطاق التنفيذ
+
+### Community 599 - "PHASE 5 — توسعة الإدارات والتنظيف النهائي"
+Cohesion: 0.25
+Nodes (8): PHASE 5 — توسعة الإدارات والتنظيف النهائي, اختبار الإغلاق, التقدير, الملفات المرجحة, الهدف, تحقق التنفيذ, قاعدة البيانات, نطاق التنفيذ
+
+### Community 600 - "18. Migration Strategy"
+Cohesion: 0.25
+Nodes (8): 18. Migration Strategy, Stage 0 — Freeze and verify, Stage 1 — Read-only activation projection, Stage 2 — Registration/approval alignment, Stage 3 — Workspace resolver adoption, Stage 4 — Mobile alignment, Stage 5 — Desktop unification, Stage 6 — Cleanup decision
+
+### Community 601 - "6. User Scenarios & Testing"
+Cohesion: 0.25
+Nodes (8): 6. User Scenarios & Testing, Edge Cases, User Story 1 - Institution selects DSP modules during registration (Priority: P1), User Story 2 - Platform owner approves selective tenant activation (Priority: P1), User Story 3 - Manager enters one DSP workspace (Priority: P1), User Story 4 - Section head receives restricted scope (Priority: P1), User Story 5 - Employee requests and receives mobile access (Priority: P1), User Story 6 - Institution administrator manages active assignments (Priority: P2)
+
+### Community 602 - "admin-gateway/sites/page.tsx"
+Cohesion: 0.33
+Nodes (6): Project, SITE_TYPE_COLORS, SITE_TYPE_LABELS, SiteItem, SitesPage(), typeColor()
+
+### Community 620 - "PHASE 0 — التثبيت والتجميد"
+Cohesion: 0.29
+Nodes (7): PHASE 0 — التثبيت والتجميد, اختبار الإغلاق, التقدير, الملفات المرجحة, الهدف, قاعدة البيانات, نطاق التنفيذ
+
+### Community 621 - "PHASE 1 — نموذج المؤسسة والإدارات والأقسام"
+Cohesion: 0.29
+Nodes (7): PHASE 1 — نموذج المؤسسة والإدارات والأقسام, اختبار الإغلاق, التقدير, الملفات المرجحة, الهدف, قاعدة البيانات, نطاق التنفيذ
+
+### Community 623 - "DSP Organization & Workspace Authority Matrix"
+Cohesion: 0.29
+Nodes (6): Authority matrix, Confidence, DSP Organization & Workspace Authority Matrix, Evidence anchors, Executive conclusion, Summary of effective authority
+
+### Community 624 - "16. Frontend Impact"
+Cohesion: 0.29
+Nodes (7): 16. Frontend Impact, Dashboard, Desktop, Login, Mobile, Organization, Registration
+
+### Community 625 - "appendMobileNotification"
+Cohesion: 0.48
+Nodes (6): appendMobileNotification(), DATA_DIR, MobileNotificationRecord, notificationsFile(), readNotifications(), writeNotifications()
+
+### Community 626 - "10. Current vs Target Behavior"
+Cohesion: 0.29
+Nodes (7): 10. Current vs Target Behavior, Department and sections, Desktop, Manager and section head, Mobile, Tenant activation, Workspace and dashboard
+
+### Community 627 - "5. Actors"
+Cohesion: 0.29
+Nodes (7): 5.1 DSP Platform Owner, 5.2 Institution / Tenant Administrator, 5.3 Department Manager, 5.4 Section Head, 5.5 Employee, 5.6 System / Existing DSP Services, 5. Actors
+
+### Community 628 - "AdminBootstrapWizard.tsx"
+Cohesion: 0.40
+Nodes (5): AdminBootstrapWizard(), DEPT_CATALOGUE, DeptDef, emptyManager(), OrgInfo
+
+### Community 629 - "2. Current Architecture Evidence"
+Cohesion: 0.33
+Nodes (6): 2.1 Verified security and authentication, 2.2 Tenant and onboarding, 2.3 Modules and activation, 2.4 Organization and assignment, 2.5 Dashboard and clients, 2. Current Architecture Evidence
+
+### Community 630 - "15. UI/UX Model"
+Cohesion: 0.33
+Nodes (6): 15. UI/UX Model, A. System Administrator, B. Institution Administrator, C. Department Manager, D. Section Head, E. Employee
+
+### Community 631 - "15. Current API Relationships"
+Cohesion: 0.33
+Nodes (6): 15. Current API Relationships, Authorization relationship, Catalog/activation API, Mobile APIs, Organization APIs, Tenant/onboarding APIs
+
+### Community 634 - "2. What DSP Already Has"
+Cohesion: 0.33
+Nodes (6): 2. What DSP Already Has, Departments, modules, and activation, Existing experiences, Platform and security, Tenant and onboarding, Users and organizational roles
+
+### Community 635 - "4. Current Tenant Architecture"
+Cohesion: 0.33
+Nodes (6): 4.1 Tenant creation paths, 4.2 Current tenant identifiers, 4.3 Current onboarding conflict, 4.4 Current approval conflict, 4.5 Tenant classification, 4. Current Tenant Architecture
+
+### Community 636 - "12. Reuse Map"
+Cohesion: 0.33
+Nodes (6): 12. Reuse Map, ADAPT, KEEP, MISSING, REFACTOR, REPLACE
+
+### Community 637 - "needs/[id]/action/route.ts"
+Cohesion: 0.60
+Nodes (4): ACTION_ROLES, POST(), resolveActor(), resolveTenantId()
+
+### Community 638 - "nominations/[id]/action/route.ts"
+Cohesion: 0.60
+Nodes (4): ACTION_ROLES, POST(), resolveActor(), resolveTenantId()
+
+### Community 639 - "18. Migration Strategy (Future Only)"
+Cohesion: 0.40
+Nodes (5): 18. Migration Strategy (Future Only), Phase 1 — Contract and inventory, Phase 2 — Organization context adapter, Phase 3 — Progressive module adoption, Phase 4 — Canonical persistence and cleanup decision
+
+### Community 640 - "17. Testing Strategy"
+Cohesion: 0.40
+Nodes (5): 17. Testing Strategy, Business workflow tests, Compatibility tests, Contract and resolver tests, Security tests
+
+### Community 641 - "5. Reusable Components"
+Cohesion: 0.40
+Nodes (5): 5. Reusable Components, A. KEEP EXACTLY AS-IS, B. REUSE THROUGH ADAPTER, C. EXTEND, D. EVENTUALLY RETIRE OR DE-EMPHASIZE
+
+### Community 642 - "10. Current Mobile Architecture"
+Cohesion: 0.40
+Nodes (5): 10.1 Existing flow, 10.2 Existing mobile functions, 10.3 Mobile gaps, 10.4 Mobile classification, 10. Current Mobile Architecture
+
+### Community 643 - "11. Current Desktop Architecture"
+Cohesion: 0.40
+Nodes (5): 11.1 Technology and packaging, 11.2 Current behavior, 11.3 Target compatibility, 11.4 Desktop classification, 11. Current Desktop Architecture
+
+### Community 644 - "12. Current Onboarding / Registration Architecture"
+Cohesion: 0.40
+Nodes (5): 12.1 Current public request, 12.2 Current owner approval, 12.3 Local tenant-store path, 12.4 Classification, 12. Current Onboarding / Registration Architecture
+
+### Community 645 - "5. Current Department Architecture"
+Cohesion: 0.40
+Nodes (5): 5.1 Departments/modules represented, 5.2 Current department definition sources, 5.3 Current activation architecture, 5.4 Department classification, 5. Current Department Architecture
+
+### Community 646 - "6. Current Section Architecture"
+Cohesion: 0.40
+Nodes (5): 6.1 Section sources, 6.2 Relationships, 6.3 Target decision on sections, 6.4 Section classification, 6. Current Section Architecture
+
+### Community 647 - "7. Current User / Employee Architecture"
+Cohesion: 0.40
+Nodes (5): 7.1 User record, 7.2 Employee record, 7.3 Current relation, 7.4 User classification, 7. Current User / Employee Architecture
+
+### Community 648 - "8. Current Role / Permission Architecture"
+Cohesion: 0.40
+Nodes (5): 8.1 Active role model, 8.2 Other role sources, 8.3 Target compatibility, 8.4 Role/permission classification, 8. Current Role / Permission Architecture
+
+### Community 649 - "9. Current Dashboard Architecture"
+Cohesion: 0.40
+Nodes (5): 9.1 Current selection signals, 9.2 Reusability, 9.3 Conflict, 9.4 Dashboard classification, 9. Current Dashboard Architecture
+
+### Community 650 - "20. Risk Assessment"
+Cohesion: 0.40
+Nodes (5): 20. Risk Assessment, High, Low, Medium, Not a Phase 2 risk requiring redesign
+
+### Community 651 - "4. Departments / Modules Discovery"
+Cohesion: 0.40
+Nodes (5): 4.1 Modules currently represented, 4.2 Existing module definitions, 4.3 Existing activation model, 4.4 Module classification, 4. Departments / Modules Discovery
+
+### Community 652 - "5. Sections Discovery"
+Cohesion: 0.40
+Nodes (5): 5.1 Current section sources, 5.2 Current relationship, 5.3 Can standard sections be reused directly?, 5.4 Section classification, 5. Sections Discovery
+
+### Community 653 - "8. Dashboard and Workspace Discovery"
+Cohesion: 0.40
+Nodes (5): 8.1 Current selectors, 8.2 Can current dashboards become dynamic?, 8.3 Current limitations, 8.4 Dashboard classification, 8. Dashboard and Workspace Discovery
+
+### Community 654 - "9. Desktop Discovery"
+Cohesion: 0.40
+Nodes (5): 9.1 Current technology, 9.2 Current behavior, 9.3 Can it become one `DSP.exe`?, 9.4 Desktop classification, 9. Desktop Discovery
+
+### Community 655 - "package.json"
+Cohesion: 0.40
+Nodes (4): main, name, private, version
+
+### Community 656 - "🧪 كيفية الاختبار"
+Cohesion: 0.40
+Nodes (5): 1. اختبار آلي, 2. اختبار دخول المالك يدويًا, 3. اختبار الدخول التطويري, 4. اختبار المسارات المجمدة, 🧪 كيفية الاختبار
+
+### Community 657 - "📊 المسارات الفعالة (حية)"
+Cohesion: 0.40
+Nodes (5): 📊 المسارات الفعالة (حية), مسارات التفعيل والتحقق, مسارات الجلسة والتحقق, مسارات الدخول الأساسية, مسارات كلمات المرور
+
+### Community 658 - "مسارات الدخول الفعالة (حية)"
+Cohesion: 0.40
+Nodes (5): ✅ `/api/auth/activate` — تفعيل البريد الإلكتروني, ✅ `/api/auth/admin-login` — دخول مدير النظام, ✅ `/api/auth/dev-quick-login` — دخول تطويري سريع, ✅ `/api/auth/login-credentials` — دخول موحد (username + password), مسارات الدخول الفعالة (حية)
+
+### Community 659 - "10. Mobile Context"
+Cohesion: 0.50
+Nodes (4): 10. Mobile Context, Current compatibility, Required canonical behavior, Value classification
+
+### Community 660 - "14. Data Flow"
+Cohesion: 0.50
+Nodes (4): 14. Data Flow, Employee mobile, Manager desktop/web, Tenant onboarding
+
+### Community 661 - "2. Current Architecture"
+Cohesion: 0.50
+Nodes (4): 2.1 Runtime shape, 2.2 Current security foundation, 2.3 Current architectural character, 2. Current Architecture
+
+### Community 662 - "3. Current Organization Model"
+Cohesion: 0.50
+Nodes (4): 3.1 Tenant / institution, 3.2 Departments and sections, 3.3 Divisions, units, branches, positions, teams, 3. Current Organization Model
+
+### Community 663 - "4. Current User Model"
+Cohesion: 0.50
+Nodes (4): 4.1 User and employee are separate concepts, 4.2 Current user attributes, 4.3 Managers and heads, 4. Current User Model
+
+### Community 664 - "5. Current Role / Permission Model"
+Cohesion: 0.50
+Nodes (4): 5.1 Active authorization path, 5.2 Parallel or legacy authorization sources, 5.3 Assessment, 5. Current Role / Permission Model
+
+### Community 665 - "6. Current Dashboard Model"
+Cohesion: 0.50
+Nodes (4): 6.1 What determines the dashboard, 6.2 Reusable current components, 6.3 Main limitation, 6. Current Dashboard Model
+
+### Community 666 - "7. Current Mobile Model"
+Cohesion: 0.50
+Nodes (4): 7.1 Clients, 7.2 Employee experience, 7.3 How mobile decides what to show, 7. Current Mobile Model
+
+### Community 667 - "8. Current Desktop Model"
+Cohesion: 0.50
+Nodes (4): 8.1 Technology, 8.2 Current packaging behavior, 8.3 Assessment of “one program per institution”, 8. Current Desktop Model
+
+### Community 668 - "Final Conclusion"
+Cohesion: 0.50
+Nodes (4): Final Conclusion, Option A — Minimal Change, Option B — Recommended, Option C — Full Redesign
+
+### Community 669 - "10. Onboarding Model"
+Cohesion: 0.50
+Nodes (4): 10. Onboarding Model, Current, Plan boundary, Target
+
+### Community 670 - "19. Database Strategy"
+Cohesion: 0.50
+Nodes (4): 19. Database Strategy, Adapter-first strategy, Current state, Future migration
+
+### Community 671 - "22. Risks"
+Cohesion: 0.50
+Nodes (4): 22. Risks, High, Low, Medium
+
+### Community 672 - "2. Current Architecture"
+Cohesion: 0.50
+Nodes (4): 2.1 Platform, 2.2 Security foundation, 2.3 Current data/source pattern, 2. Current Architecture
+
+### Community 673 - "23. Recommended Desktop Strategy"
+Cohesion: 0.50
+Nodes (4): 23. Recommended Desktop Strategy, Recommendation, Required boundary, Why
+
+### Community 674 - "25. Security Model"
+Cohesion: 0.50
+Nodes (4): 25. Security Model, Authorization layering, Never authoritative, Stable Phase 1 boundary
+
+### Community 675 - "28. Risks"
+Cohesion: 0.50
+Nodes (4): 28. Risks, High, Low, Medium
+
+### Community 676 - "10. Mobile Discovery"
+Cohesion: 0.50
+Nodes (4): 10.1 Current employee registration/login flow, 10.2 What is missing or weak, 10.3 Mobile classification, 10. Mobile Discovery
+
+### Community 677 - "15. Database Impact"
+Cohesion: 0.50
+Nodes (4): 15.1 No database change required for the first adapter stage, 15.2 Database questions requiring confirmation, 15.3 Future database impact, 15. Database Impact
+
+### Community 678 - "3. Tenant Discovery"
+Cohesion: 0.50
+Nodes (4): 3.1 How tenants are currently created, 3.2 Tenant identifier, 3.3 Tenant model classification, 3. Tenant Discovery
+
+### Community 679 - "6. Users and Identity Relationship"
+Cohesion: 0.50
+Nodes (4): 6.1 Current relationship, 6.2 Main issue, 6.3 User classification, 6. Users and Identity Relationship
+
+### Community 680 - "7. Manager and Section Head Model"
+Cohesion: 0.50
+Nodes (4): 7.1 Current behavior, 7.2 Can the current system be reused?, 7.3 Important current conflict, 7. Manager and Section Head Model
+
+### Community 681 - "🔐 المسارات المجمدة (معطلة)"
+Cohesion: 0.50
+Nodes (4): Device Activation (معطل), Google OAuth (معطل), Open Registration (معطل), 🔐 المسارات المجمدة (معطلة)
+
+### Community 682 - "📝 ملاحظات مهمة"
+Cohesion: 0.50
+Nodes (4): 🔐 الأمان, 📊 البيانات, 🔄 الرجعية, 📝 ملاحظات مهمة
+
+### Community 687 - "1. Executive Summary"
+Cohesion: 0.67
+Nodes (3): 1. Executive Summary, Decision, Most important findings
+
+### Community 688 - "4. Activation Model"
+Cohesion: 0.67
+Nodes (3): 4. Activation Model, Decision points, Inactive module rule
+
+### Community 689 - "8. Workspace Resolution"
+Cohesion: 0.67
+Nodes (3): 8. Workspace Resolution, Exact rule, Launch intent
+
+### Community 690 - "14. Recommended Target Architecture"
+Cohesion: 0.67
+Nodes (3): 14.1 Recommended semantics, 14.2 Dashboard selection, 14. Recommended Target Architecture
+
+### Community 691 - "9. Database Relationships"
+Cohesion: 0.67
+Nodes (3): 9.1 Documented tables and status, 9.2 Missing/weak relationships, 9. Database Relationships
+
+### Community 692 - "1. Executive Summary"
+Cohesion: 0.67
+Nodes (3): 1. Executive Summary, Decision, Primary conflicts
+
+### Community 693 - "13. Current Database Relationships"
+Cohesion: 0.67
+Nodes (3): 13.1 Relationship assessment, 13.2 Database impact conclusion, 13. Current Database Relationships
+
+### Community 694 - "17. Reusable Components"
+Cohesion: 0.67
+Nodes (3): 17. Reusable Components, KEEP behind adapters, KEEP unchanged initially
+
+### Community 695 - "1. Current State"
+Cohesion: 0.67
+Nodes (3): 1.1 Platform shape, 1.2 Phase 1 security boundary, 1. Current State
+
 ## Knowledge Gaps
-- **2619 isolated node(s):** `graphify`, `1. الملخص التنفيذي (Executive Summary)`, `2. البنية الحالية للمصادقة (Authentication Architecture)`, `الدليل من قاعدة البيانات الفعلية (وليس تخميناً):`, `طبقة JSON إضافية (`lib/tenant-store.ts`)` (+2614 more)
+- **3187 isolated node(s):** `Decision`, `Most important findings`, `2.1 Verified security and authentication`, `2.2 Tenant and onboarding`, `2.3 Modules and activation` (+3182 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **84 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **115 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `SatelliteIntelLegacyShell.tsx`, `satelliteIntelAPI.ts`, `LeftPanel.tsx`, `scada/page.tsx`, `preventive/page.tsx`, `ScenariosTab.tsx`, `CorrosionInbox.tsx`, `GisLayerManager.tsx`, `SICLayerEditorPanel.tsx`, `useGisEngine`, `corrosion/technical/page.tsx`, `CVAAdvancedPanel.tsx`, `NetworkDesignPanel.tsx`, `constants.ts`, `layout-client.tsx`, `system/page.tsx`, `dependencies`, `ReportPanel.tsx`, `CorridorMap.tsx`?**
-  _High betweenness centrality (0.223) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `dependencies` to `react`, `@xmldom/xmldom`, `@types/sharp`, `framer-motion`, `ol`, `build`, `BenchmarkRunner`, `pg`?**
-  _High betweenness centrality (0.190) - this node is a cross-community bridge._
-- **Why does `uuid` connect `BenchmarkRunner` to `runner.py`, `alert.py`?**
-  _High betweenness centrality (0.168) - this node is a cross-community bridge._
-- **What connects `graphify`, `1. الملخص التنفيذي (Executive Summary)`, `2. البنية الحالية للمصادقة (Authentication Architecture)` to the rest of the system?**
-  _2619 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `dependencies` connect `dependencies` to `package.json`, `BenchmarkRunner`, `react`, `framer-motion`, `ol`, `axios`, `gsap`, `html2canvas`, `jspdf-autotable`, `lucide-react`, `mammoth`, `pg`, `next`, `nodemailer`, `geotiff`, `jspdf`, `jszip`, `pdf-parse`, `plotly.js-dist-min`, `maplibre-gl`, `react-dom`, `react-plotly.js`, `recharts`, `sharp`, `tailwind-merge`, `tesseract.js`, `@tmcw/togeojson`, `@types/nodemailer`, `@types/pg`, `@types/sharp`, `@types/three`, `web-push`, `xlsx`, `zustand`, `@xmldom/xmldom`?**
+  _High betweenness centrality (0.135) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `SICLayerEditorPanel.tsx`, `satelliteIntelAPI.ts`, `layout-client.tsx`, `dependencies`, `useToast`, `corrosion/technical/page.tsx`, `LeftPanel.tsx`, `CVAAdvancedPanel.tsx`, `constants.ts`, `NetworkDesignPanel.tsx`, `scada/page.tsx`, `preventive/page.tsx`, `ScenariosTab.tsx`, `ReportPanel.tsx`, `CorridorMap.tsx`?**
+  _High betweenness centrality (0.129) - this node is a cross-community bridge._
+- **Why does `uuid` connect `BenchmarkRunner` to `dependencies`?**
+  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+- **What connects `Decision`, `Most important findings`, `2.1 Verified security and authentication` to the rest of the system?**
+  _3187 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `SatelliteIntelLegacyShell.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.07213114754098361 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.050617283950617285 - nodes in this community are weakly interconnected._
 - **Should `satelliteIntelAPI.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.03435399551904406 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04490106544901065 - nodes in this community are weakly interconnected._
 - **Should `datetime` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._

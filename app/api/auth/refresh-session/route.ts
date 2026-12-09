@@ -100,8 +100,9 @@ export async function POST(req: NextRequest) {
     effectiveRole,
     effectiveDeptCode as DepartmentCode | null
   );
-  const token = makeAuthToken(user.email, user.role, {
+  const newToken = makeAuthToken(user.email, user.role, {
     full_name:            user.full_name,
+  // fixed conflict
     tenant_id:            user.tenant_id,
     tenant_code:          user.tenant_code,
     organization_name:    user.organization_name,
